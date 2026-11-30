@@ -1,7 +1,7 @@
-﻿/*
+/*
     The MIT License (MIT)
 
-    Copyright (c) 2025 John Earnshaw, NetModules Foundation.
+    Copyright (c) 2026 John Earnshaw, NetModules Ltd.
     Repository Url: https://github.com/netmodules/netmodules/
 
     Permission is hereby granted, free of charge, to any person obtaining a copy
@@ -30,11 +30,12 @@ using NetModules.Interfaces;
 namespace NetModules
 {
     /// <summary>
-    /// This abstract event is built in to the NetModules core library and requires inheriting. This class
-    /// is a wrapper for <see cref="Event{I, O}"/> that exposes an additional option to set a <see cref="System.Threading.CancellationToken"/>
-    /// that can be monitored for cancellation notification requests. This class can be used to speed up implementation
-    /// when using NetModule's default architecture.
+    /// Base abstract cancellable event class built into the NetModules core library. Extends <see cref="Event{I, O}"/>
+    /// with <see cref="ICancellable"/> support so a <see cref="System.Threading.CancellationToken"/> can be monitored
+    /// cooperatively by event handlers.
     /// </summary>
+    /// <typeparam name="I">The event input payload type implementing <see cref="IEventInput"/>.</typeparam>
+    /// <typeparam name="O">The event output payload type implementing <see cref="IEventOutput"/>.</typeparam>
     [Serializable]
     public abstract class CancellableEvent<I, O> : Event<I, O>, ICancellable where I : IEventInput where O : IEventOutput
     {

@@ -1,7 +1,7 @@
-﻿/*
+/*
     The MIT License (MIT)
 
-    Copyright (c) 2025 John Earnshaw, NetModules Foundation.
+    Copyright (c) 2026 John Earnshaw, NetModules Ltd.
     Repository Url: https://github.com/netmodules/netmodules/
 
     Permission is hereby granted, free of charge, to any person obtaining a copy
@@ -37,19 +37,19 @@ namespace NetModules.TestApplication
     {
         static async Task Main(string[] args)
         {
-            //AppDomain.CurrentDomain.AssemblyResolve += CurrentDomain_AssemblyResolve;
-            //AppDomain.CurrentDomain.TypeResolve += CurrentDomain_TypeResolve;
+            AppDomain.CurrentDomain.AssemblyResolve += CurrentDomain_AssemblyResolve;
+            AppDomain.CurrentDomain.TypeResolve += CurrentDomain_TypeResolve;
             await Launch(args);
         }
 
         private static System.Reflection.Assembly CurrentDomain_AssemblyResolve(object sender, ResolveEventArgs args)
         {
-            return null;
+            return ModuleHost.ResolveAssembly(sender, args);
         }
 
         private static System.Reflection.Assembly CurrentDomain_TypeResolve(object sender, ResolveEventArgs args)
         {
-            return null;
+            return ModuleHost.ResolveType(sender, args);
         }
 
         static async Task Launch(string[] args)

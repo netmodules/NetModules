@@ -1,7 +1,7 @@
-﻿/*
+/*
     The MIT License (MIT)
 
-    Copyright (c) 2025 John Earnshaw, NetModules Foundation.
+    Copyright (c) 2026 John Earnshaw, NetModules Ltd.
     Repository Url: https://github.com/netmodules/netmodules/
 
     Permission is hereby granted, free of charge, to any person obtaining a copy
@@ -34,7 +34,9 @@ using NetModules.Events;
 namespace NetModules.Classes
 {
     /// <summary>
-    /// 
+    /// Manages the collection of discovered and loaded <see cref="IModule"/> instances for an <see cref="IModuleHost"/>,
+    /// coordinating module discovery, priority-ordered loading/unloading, and event dispatch through pre-handlers,
+    /// handlers, and post-handlers.
     /// </summary>
     [Serializable]
     public class ModuleCollection : List<IModule>, IModuleCollection,
@@ -52,14 +54,15 @@ namespace NetModules.Classes
 
 
         /// <summary>
-        /// Internal accessor to the IModuleHost instasnce.
+        /// Internal accessor to the <see cref="IModuleHost"/> instance.
         /// </summary>
         private IModuleHost Host;
 
 
         /// <summary>
-        /// Creates a new instance of ModuleCollection.
+        /// Initializes a new instance of <see cref="ModuleCollection"/> bound to the specified <paramref name="host"/>.
         /// </summary>
+        /// <param name="host">The parent <see cref="IModuleHost"/>.</param>
         public ModuleCollection(IModuleHost host)
         {
             Containers = new List<IModuleContainer>();
@@ -68,8 +71,9 @@ namespace NetModules.Classes
 
         /// <summary>
         /// Returns a list containing the names of all modules that have been discovered through <see cref="ImportModules"/>.
-        /// Modules are returned in the order that they would be loaded by invoking <see cref="LoadModules(IList{ModuleName})"/>.
+        /// Modules are returned in the order that they will be loaded by invoking <see cref="LoadModules(IList{ModuleName})"/>.
         /// </summary>
+        /// <returns>A list of discovered <see cref="ModuleName"/> identifiers.</returns>
         public virtual IList<ModuleName> GetModuleNames()
         {
             return Containers.Select(c => c.ModuleAttributes.Name).ToList();
@@ -77,11 +81,12 @@ namespace NetModules.Classes
 
 
         /// <summary>
-        /// Returns a list of <see cref="IModule"/> containing all modules where <see cref="Module.Loaded"/> is true. This list is
-        /// ordered by <see cref="ModuleAttribute.HandlePriority"/> and is returned in the order that they will handle
-        /// events. If an <see cref="IEvent"/> is passed into this method, only a list of modules that can handle the specified
-        /// event object are returned.
+        /// Returns a list of <see cref="IModule"/> containing all modules where <see cref="Module.Loaded"/> is <see langword="true"/>.
+        /// This list is ordered by <see cref="ModuleAttribute.HandlePriority"/>. If an <see cref="IEvent"/> is passed into this method,
+        /// only loaded modules capable of handling the specified event (respecting <see cref="EventHandlerAttribute"/>) are returned.
         /// </summary>
+        /// <param name="e">An optional <see cref="IEvent"/> to filter matching handlers.</param>
+        /// <returns>A list of matching loaded <see cref="IModule"/> instances.</returns>
         public virtual IList<IModule> GetLoadedModules(IEvent e = null)
         {
             if (e == null)
@@ -103,9 +108,10 @@ namespace NetModules.Classes
 
 
         /// <summary>
-        /// Returns a discovered instance of <see cref="IModule"/> from a specified type. The module type must have been previously
-        /// discovered by invoking <see cref="ImportModules"/>.
+        /// Returns all initialized <see cref="IModule"/> instances assignable to <typeparamref name="T"/>.
         /// </summary>
+        /// <typeparam name="T">The module type or interface to filter by.</typeparam>
+        /// <returns>A list of matching initialized <see cref="IModule"/> instances.</returns>
         public virtual IList<IModule> GetModulesByType<T>() where T : IModule
         {
             var tName = typeof(T).FullName;
@@ -125,9 +131,12 @@ namespace NetModules.Classes
 
 
         /// <summary>
-        /// Allows to check if a module has been discovered using <see cref="ImportModules"/>. This can be used to check for module
-        /// dependencies.
+        /// Checks whether a module with the specified <paramref name="name"/> (and optional version range) has been discovered via <see cref="ImportModules"/>.
         /// </summary>
+        /// <param name="name">The <see cref="ModuleName"/> to search for.</param>
+        /// <param name="min">Optional inclusive minimum module version.</param>
+        /// <param name="max">Optional inclusive maximum module version.</param>
+        /// <returns><see langword="true"/> if a matching module exists; otherwise, <see langword="false"/>.</returns>
         public virtual bool HasModule(ModuleName name, Version min = null, Version max = null)
         {
             if (min == null && max == null)
@@ -189,10 +198,10 @@ namespace NetModules.Classes
 
 
         /// <summary>
-        /// Allows you to load a module by its <see cref="ModuleName"/>. See <see cref="LoadModules(IList{ModuleName})"/> for more details.
+        /// Loads a specific module by its <see cref="ModuleName"/>. See <see cref="LoadModules(IList{ModuleName})"/> for more details.
         /// </summary>
-        /// <param name="module"></param>
-        /// <exception cref="ArgumentException"></exception>
+        /// <param name="module">The <see cref="ModuleName"/> of the module to load.</param>
+        /// <exception cref="ArgumentException">Thrown when <paramref name="module"/> is the default uninitialized <see cref="ModuleName"/>.</exception>
         public virtual void LoadModule(ModuleName module)
         {
             if (module == default(ModuleName))
@@ -204,11 +213,11 @@ namespace NetModules.Classes
         }
 
         /// <summary>
-        /// This method must be invoked to load modules ready for handling instances of <see cref="IEvent"/>. This allows the module or
-        /// modules being loaded to initialize internally. Passing a list of <see cref="ModuleName"/> as an argument to this method will
-        /// only attempt to load the listed modules. This may be useful in an environment where you may wish to load modules individually
-        /// or a subset of modules only when they are required.
+        /// Initializes and loads modules so they are ready to handle <see cref="IEvent"/> instances.
+        /// Passing a list of <see cref="ModuleName"/> values loads only the specified subset; passing <see langword="null"/>
+        /// loads all discovered modules where <see cref="ModuleAttribute.AutoLoad"/> is <see langword="true"/>.
         /// </summary>
+        /// <param name="modules">An optional list of <see cref="ModuleName"/> values to load, or <see langword="null"/> to load all auto-loaded modules.</param>
         public virtual void LoadModules(IList<ModuleName> modules = null)
         {
             // We first need to initialize each module inside its container. The loading process of an array of modules is as follows:
@@ -373,10 +382,10 @@ namespace NetModules.Classes
 
 
         /// <summary>
-        /// Allows you to unload a module by its <see cref="ModuleName"/>. See <see cref="UnloadModules(IList{ModuleName})"/> for more details.
+        /// Unloads a specific module by its <see cref="ModuleName"/>. See <see cref="UnloadModules(IList{ModuleName})"/> for more details.
         /// </summary>
-        /// <param name="module"></param>
-        /// <exception cref="ArgumentException"></exception>
+        /// <param name="module">The <see cref="ModuleName"/> of the module to unload.</param>
+        /// <exception cref="ArgumentException">Thrown when <paramref name="module"/> is the default uninitialized <see cref="ModuleName"/>.</exception>
         public virtual void UnloadModule(ModuleName module)
         {
             if (module == default(ModuleName))
@@ -389,26 +398,26 @@ namespace NetModules.Classes
 
 
         /// <summary>
-        /// Allows you to unload all modules or a single or subset of loaded modules by passing a list of
-        /// <see cref="ModuleName"/> as an argument to this method. By default, invoking this method will invoke
-        /// the <see cref="IModule.OnUnloading"/> and <see cref="IModule.OnUnloaded"/> methods for each module.
-        /// By default, this does not unload or unlock any loaded assemblies. It is possible to implement
-        /// you own IModuleCollection, IModuleContainer and IModule system using shadow loading or cross-process
-        /// where more advanced control over module unloading is required.
+        /// Unloads all modules or a specified subset of loaded modules by passing a list of <see cref="ModuleName"/> values.
+        /// Invokes <see cref="IModule.OnUnloading"/> and <see cref="IModule.OnUnloaded"/> on each targeted module,
+        /// marks each module as unloaded, and deinitializes its <see cref="IModuleContainer"/> so its collectible
+        /// <see cref="AssemblyLoader"/> is unloaded and released for garbage collection without holding disk file locks.
         /// </summary>
+        /// <param name="modules">
+        /// A list of <see cref="ModuleName"/> values specifying which modules to unload, or <see langword="null"/> to unload all modules.
+        /// </param>
         public virtual void UnloadModules(IList<ModuleName> modules = null)
         {
-            // Mostly unloading modules is like loading modules but in reverse. Set the LoadModules method above...
+            // Mostly unloading modules is like loading modules but in reverse. See the LoadModules method above...
 
             foreach (var c in Containers)
             {
-                if (modules!= null && !modules.Contains(c.ModuleAttributes.Name))
+                if (modules != null && !modules.Contains(c.ModuleAttributes.Name))
                 {
                     continue;
                 }
 
-                // We set the Module.Unloaded property to false here so that the module will no longer be returned
-                // when ModuleHost calls GetLoadedModules method.
+                // Set Loaded to false so that the module will no longer be returned by GetLoadedModules.
                 if (c.Module != null && c.Module.Loaded)
                 {
                     Host.Log(LoggingEvent.Severity.Trace
@@ -432,10 +441,7 @@ namespace NetModules.Classes
                     continue;
                 }
 
-                // Finally we would deinitialize the loaded module on the ModuleContainer and unload the referenced assembly.#
-                // This is not implemented in .NET Core 2.0 implementation of AssemblyLoadContext and our default implementation
-                // of IModuleContainer does not use AppDomains or cross-process communication so by default we do not unload and
-                // unlock any loaded assemblies.
+                // Deinitialize the loaded module on the ModuleContainer and unload its collectible AssemblyLoadContext.
                 if (c.Initialized)
                 {
                     Host.Log(LoggingEvent.Severity.Trace
@@ -449,9 +455,12 @@ namespace NetModules.Classes
 
 
         /// <summary>
-        /// This wrapper method invokes <see cref="UnloadModules(IList{ModuleName})"/> and <see cref="LoadModules(IList{ModuleName})"/>
-        /// in series.
+        /// Unloads and then reloads the specified modules (or all modules when <paramref name="modules"/> is <see langword="null"/>)
+        /// by invoking <see cref="UnloadModules(IList{ModuleName})"/> followed by <see cref="LoadModules(IList{ModuleName})"/>.
         /// </summary>
+        /// <param name="modules">
+        /// A list of <see cref="ModuleName"/> values specifying which modules to reload, or <see langword="null"/> to reload all auto-loaded modules.
+        /// </param>
         public virtual void ReloadModules(IList<ModuleName> modules = null)
         {
             UnloadModules(modules);
@@ -460,9 +469,10 @@ namespace NetModules.Classes
 
 
         /// <summary>
-        /// Returns a list of <see cref="IEventPreHandler{e}"/>. Event pre-handlers can inspect or manipulate an <see cref="IEvent"/>
-        /// before it is passed to the <see cref="IEventHandler.Handle"/> method of each module that can handle it.
+        /// Returns a list of loaded <see cref="IEventPreHandler"/> instances registered for the specified <see cref="IEvent"/>.
         /// </summary>
+        /// <param name="e">The <see cref="IEvent"/> about to be handled.</param>
+        /// <returns>A list of matching <see cref="IEventPreHandler"/> instances.</returns>
         public virtual IList<IEventPreHandler> GetPreHandlers(IEvent e)
         {
             // We don't want to do any trace logging here if the event type is LoggingEvent as this will
@@ -505,9 +515,10 @@ namespace NetModules.Classes
 
 
         /// <summary>
-        /// Returns a list of <see cref="IEventPostHandler{e}"/>. Event post-handlers can inspect or manipulate an <see cref="IEvent"/>
-        /// after it is passed to the <see cref="IEventHandler.Handle"/> method of each module that can handle it.
+        /// Returns a list of loaded <see cref="IEventPostHandler"/> instances registered for the specified <see cref="IEvent"/>.
         /// </summary>
+        /// <param name="e">The <see cref="IEvent"/> that was handled.</param>
+        /// <returns>A list of matching <see cref="IEventPostHandler"/> instances.</returns>
         public virtual IList<IEventPostHandler> GetPostHandlers(IEvent e)
         {
             // We don't want to do any trace logging here if the event type is LoggingEvent as this will
@@ -550,9 +561,10 @@ namespace NetModules.Classes
 
 
         /// <summary>
-        /// <see cref="ModuleCollection"/> implements <see cref="IEventHandler"/> and must implement this method as part of this interface.
-        /// This returns true if any module in the collection is loaded that can handle the <see cref="IEvent"/> argument.
+        /// Determines whether any loaded module in this collection can handle the specified <see cref="IEvent"/>.
         /// </summary>
+        /// <param name="e">The <see cref="IEvent"/> to inspect.</param>
+        /// <returns><see langword="true"/> if at least one loaded module can handle <paramref name="e"/>; otherwise, <see langword="false"/>.</returns>
         public virtual bool CanHandle(IEvent e)
         {
             return GetLoadedModules(e).Any();
@@ -560,11 +572,12 @@ namespace NetModules.Classes
 
 
         /// <summary>
-        /// <see cref="ModuleCollection"/> implements <see cref="IEventHandler"/> and must implement this method as part of this interface.
-        /// This method invokes <see cref="OnBeforeHandle(IEvent)"/>, followed by each loaded module's <see cref="IEventHandler.Handle(IEvent)"/>
-        /// method, followed by <see cref="OnHandled(IEvent)"/>. This method is used internally when invoking <see cref="ModuleHost.Handle(IEvent)"/>
-        /// and it is not recommended to call this method directly as this will create a ghost event that is not tracked by <see cref="IModuleHost"/>.
+        /// Dispatches an <see cref="IEvent"/> through <see cref="OnBeforeHandle(IEvent)"/>, each matching loaded module's
+        /// <see cref="IEventHandler.Handle(IEvent)"/> in priority order (stopping once <see cref="IEvent.Handled"/> is <see langword="true"/>),
+        /// records handler timing metadata, and invokes <see cref="OnHandled(IEvent)"/>.
+        /// Always prefer calling <see cref="ModuleHost.Handle(IEvent)"/> instead of invoking this method directly.
         /// </summary>
+        /// <param name="e">The <see cref="IEvent"/> to dispatch.</param>
         public virtual void Handle(IEvent e)
         {
             DateTime now;
@@ -596,10 +609,9 @@ namespace NetModules.Classes
 
 
         /// <summary>
-        /// This method invokes <see cref="GetPreHandlers(IEvent)"/> to get a list of pre-handlers and passes
-        /// the <see cref="IEvent"/> argument to them in series. pre-handlers are not designed to process an
-        /// event in any particular order like <see cref="ModuleAttribute.HandlePriority"/>.
+        /// Invokes all matching <see cref="IEventPreHandler"/> instances for <paramref name="e"/> before event handling begins.
         /// </summary>
+        /// <param name="e">The <see cref="IEvent"/> about to be handled.</param>
         public virtual void OnBeforeHandle(IEvent e)
         {
             var handlers = GetPreHandlers(e);
@@ -611,10 +623,9 @@ namespace NetModules.Classes
 
 
         /// <summary>
-        /// This method invokes <see cref="GetPostHandlers(IEvent)"/> to get a list of post-handlers and passes
-        /// the <see cref="IEvent"/> argument to them in series. post-handlers are not designed to process an
-        /// event in any particular order like <see cref="ModuleAttribute.HandlePriority"/>.
+        /// Invokes all matching <see cref="IEventPostHandler"/> instances for <paramref name="e"/> after event handling completes.
         /// </summary>
+        /// <param name="e">The <see cref="IEvent"/> that was handled.</param>
         public virtual void OnHandled(IEvent e)
         {
             var handlers = GetPostHandlers(e);
@@ -627,8 +638,10 @@ namespace NetModules.Classes
 
 
         /// <summary>
-        /// Access a module container by its index.
+        /// Gets the <see cref="IModuleContainer"/> at the specified index.
         /// </summary>
+        /// <param name="index">The zero-based index of the container.</param>
+        /// <returns>The <see cref="IModuleContainer"/> at <paramref name="index"/>.</returns>
         public new IModuleContainer this[int index]
         {
             // For the sake of simplicity, this method uses the same indexer as our implemented List.
@@ -638,8 +651,10 @@ namespace NetModules.Classes
 
 
         /// <summary>
-        /// Access a module container by its <see cref="ModuleName"/>.
+        /// Gets the <see cref="IModuleContainer"/> matching the specified <see cref="ModuleName"/>, or <see langword="null"/> if not found.
         /// </summary>
+        /// <param name="key">The <see cref="ModuleName"/> of the container to retrieve.</param>
+        /// <returns>The matching <see cref="IModuleContainer"/>, or <see langword="null"/> if not found.</returns>
         public IModuleContainer this[ModuleName key]
         {
             get => Containers.Where(x => x.ModuleAttributes.Name == key).FirstOrDefault();

@@ -1,7 +1,7 @@
-﻿/*
+/*
     The MIT License (MIT)
 
-    Copyright (c) 2025 John Earnshaw, NetModules Foundation.
+    Copyright (c) 2026 John Earnshaw, NetModules Ltd.
     Repository Url: https://github.com/netmodules/netmodules/
 
     Permission is hereby granted, free of charge, to any person obtaining a copy
@@ -30,11 +30,12 @@ using NetModules.Interfaces;
 namespace NetModules
 {
     /// <summary>
-    /// This abstract event is built in to the NetModules core library and requires inheriting. This class
-    /// is a wrapper for <see cref="IEvent{I, O}"/> that speeds up implementation when using NetModule's
-    /// default architecture. UnhandledEvent will ignore the setter for <see cref="Handled"/>. This is by
-    /// design so that an UnhandledEvent will always continue any Module that is assigned to handle it.
+    /// Base abstract event class built into the NetModules core library that always remains unhandled
+    /// (<see cref="Handled"/> always returns <see langword="false"/>), ensuring the event propagates to every
+    /// loaded <see cref="Module"/> capable of handling it (for example, broadcast events like <see cref="Events.LoggingEvent"/>).
     /// </summary>
+    /// <typeparam name="I">The event input payload type implementing <see cref="IEventInput"/>.</typeparam>
+    /// <typeparam name="O">The event output payload type implementing <see cref="IEventOutput"/>.</typeparam>
     [Serializable]
     public abstract class UnhandledEvent<I, O> : Event<I, O>, IUnhandledEvent where I : IEventInput where O : IEventOutput
     {

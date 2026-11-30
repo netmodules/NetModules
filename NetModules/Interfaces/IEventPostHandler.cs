@@ -1,7 +1,7 @@
-﻿/*
+/*
     The MIT License (MIT)
 
-    Copyright (c) 2025 John Earnshaw, NetModules Foundation.
+    Copyright (c) 2026 John Earnshaw, NetModules Ltd.
     Repository Url: https://github.com/netmodules/netmodules/
 
     Permission is hereby granted, free of charge, to any person obtaining a copy
@@ -26,30 +26,25 @@
 namespace NetModules.Interfaces
 {
     /// <summary>
-    /// An interface that allows you to inspect an instance of IEvent after it has been processed. It is not advised to modify
-    /// any of the IEvents properties at this point as <see cref="IEventPostHandler.OnHandled(IEvent)"/> may be invoked using
-    /// multi-threading.
+    /// Allows a module to inspect an <see cref="IEvent"/> of type <typeparamref name="T"/> after it has been processed.
+    /// Avoid mutating event properties here as post-handlers may execute concurrently.
     /// </summary>
+    /// <typeparam name="T">The <see cref="IEvent"/> type (or base type/interface) to monitor after handling.</typeparam>
     public interface IEventPostHandler<T> : IEventPostHandler
         where T : IEvent
     {
-        ///// <summary>
-        ///// This should be invoked by IModuleHost after its implementing IEventHandler handles an IEvent.
-        ///// </summary>
-        ///// <param name="e"></param>
-        //void OnHandled(T e);
     }
 
     /// <summary>
-    /// This interface should be used with a generic type argument that tells the module system what type of event you wish to monitor
-    /// for pre-handle. Implementing this interface will not function correctly without a generic identifier.
+    /// Non-generic base interface for event post-handlers. Always implement the generic <see cref="IEventPostHandler{T}"/>
+    /// interface so <see cref="IModuleHost"/> knows which event types to route to <see cref="OnHandled(IEvent)"/>.
     /// </summary>
     public interface IEventPostHandler
     {
         /// <summary>
-        /// This should be invoked by IModuleHost after its implementing IEventHandler handles an IEvent.
+        /// Invoked by <see cref="IModuleHost"/> after an <see cref="IEvent"/> has finished being processed by handlers.
         /// </summary>
-        /// <param name="e"></param>
+        /// <param name="e">The processed <see cref="IEvent"/> instance.</param>
         void OnHandled(IEvent e);
     }
 }

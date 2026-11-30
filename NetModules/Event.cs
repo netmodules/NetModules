@@ -1,7 +1,7 @@
-﻿/*
+/*
     The MIT License (MIT)
 
-    Copyright (c) 2025 John Earnshaw, NetModules Foundation.
+    Copyright (c) 2026 John Earnshaw, NetModules Ltd.
     Repository Url: https://github.com/netmodules/netmodules/
 
     Permission is hereby granted, free of charge, to any person obtaining a copy
@@ -30,10 +30,11 @@ using NetModules.Interfaces;
 namespace NetModules
 {
     /// <summary>
-    /// This abstract event is built in to the NetModules core library and requires inheriting. This class
-    /// is a wrapper for <see cref="IEvent{I, O}"/> that speeds up implementation when using NetModule's
-    /// default architecture.
+    /// Base abstract event class built into the NetModules core library. Inherit from this class to quickly implement
+    /// strongly typed events conforming to <see cref="IEvent{I, O}"/> within the default NetModules architecture.
     /// </summary>
+    /// <typeparam name="I">The event input payload type implementing <see cref="IEventInput"/>.</typeparam>
+    /// <typeparam name="O">The event output payload type implementing <see cref="IEventOutput"/>.</typeparam>
     [Serializable]
     public abstract class Event<I, O> : IEvent<I, O> where I : IEventInput where O : IEventOutput
     {

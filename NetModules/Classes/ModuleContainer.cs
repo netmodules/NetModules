@@ -1,7 +1,7 @@
-﻿/*
+/*
     The MIT License (MIT)
 
-    Copyright (c) 2025 John Earnshaw, NetModules Foundation.
+    Copyright (c) 2026 John Earnshaw, NetModules Ltd.
     Repository Url: https://github.com/netmodules/netmodules/
 
     Permission is hereby granted, free of charge, to any person obtaining a copy
@@ -24,111 +24,172 @@
  */
 
 using System;
+using System.IO;
+using System.Reflection;
 using NetModules.Interfaces;
 using NetModules.Events;
 
 namespace NetModules.Classes
 {
     /// <summary>
-    /// 
+    /// Wraps a discovered <see cref="NetModules.Module"/> along with its assembly location, collectible
+    /// <see cref="AssemblyLoader"/> context, metadata attributes, and lifecycle initialization/deinitialization logic.
     /// </summary>
     [Serializable]
     public class ModuleContainer : IModuleContainer, IModule
     {
-        Exception InitializingException;
+        private readonly string _moduleTypeFullName;
+        private readonly bool _isHostShared;
+        private Exception _initializingException;
 
         /// <inheritdoc/>
         public IModuleHost Host { get; private set; }
 
+        /// <inheritdoc/>
+        public bool Initialized => Module != null;
 
         /// <inheritdoc/>
-        public bool Initialized {  get { return Module != null; } }
-
-
-        /// <inheritdoc/>
-        public Uri Path
-        {
-            get; private set;
-        }
-
+        public Uri Path { get; private set; }
 
         /// <inheritdoc/>
-        public AssemblyLoader LoadContext
-        {
-            get; internal set;
-        }
-
+        public AssemblyLoader LoadContext { get; internal set; }
 
         /// <inheritdoc/>
-        public Type ModuleType
-        {
-            get; private set;
-        }
-
+        public Type ModuleType { get; private set; }
 
         /// <inheritdoc/>
         public Module Module { get; private set; }
 
-
         /// <inheritdoc/>
         public IModuleAttribute ModuleAttributes { get; internal set; }
 
+        /// <inheritdoc/>
+        public Uri WorkingDirectory
+        {
+            get
+            {
+                if (Module != null)
+                {
+                    return Module.WorkingDirectory;
+                }
+
+                if (Path != null && Path.IsFile)
+                {
+                    return new Uri(System.IO.Path.GetDirectoryName(Path.LocalPath));
+                }
+
+                return null;
+            }
+        }
 
         /// <inheritdoc/>
-        public Uri WorkingDirectory { get { return Module.WorkingDirectory; } }
+        public bool Loaded => Initialized && Module.Loaded;
 
-
-        /// <inheritdoc/>
-        public bool Loaded { get { return Initialized && Module.Loaded; } }
-
-
-        /// <inheritdoc/>
+        /// <summary>
+        /// Initializes a new instance of the <see cref="ModuleContainer"/> class from a discovered <see cref="Type"/>.
+        /// </summary>
+        /// <param name="path">The file <see cref="Uri"/> pointing to the assembly containing the module.</param>
+        /// <param name="type">The concrete module <see cref="Type"/>.</param>
+        /// <param name="attribute">The module's metadata attributes.</param>
+        /// <param name="host">The parent <see cref="IModuleHost"/>.</param>
         public ModuleContainer(Uri path, Type type, IModuleAttribute attribute, IModuleHost host)
         {
             Host = host;
             Path = path;
             ModuleType = type;
+            _moduleTypeFullName = type?.FullName;
             ModuleAttributes = attribute;
-            LoadContext = new AssemblyLoader(path, true);
+            _isHostShared = type != null && AssemblyLoader.IsHostSharedAssembly(type.Assembly.GetName().Name);
         }
 
-
+        /// <summary>
+        /// Initializes a new instance of the <see cref="ModuleContainer"/> class using the module's full type name
+        /// so that no strong <see cref="Type"/> reference pins a collectible <see cref="AssemblyLoader"/> before initialization
+        /// or after deinitialization.
+        /// </summary>
+        /// <param name="path">The file <see cref="Uri"/> pointing to the assembly containing the module.</param>
+        /// <param name="moduleTypeFullName">The full type name (<see cref="Type.FullName"/>) of the module.</param>
+        /// <param name="attribute">The module's metadata attributes.</param>
+        /// <param name="host">The parent <see cref="IModuleHost"/>.</param>
+        public ModuleContainer(Uri path, string moduleTypeFullName, IModuleAttribute attribute, IModuleHost host)
+        {
+            Host = host;
+            Path = path;
+            _moduleTypeFullName = moduleTypeFullName;
+            ModuleAttributes = attribute;
+            _isHostShared = false;
+        }
 
         /// <inheritdoc/>
         public void InitializeModule()
         {
             try
             {
-                LoadContext.Load(true);
-                var module = TypeManager.InstantiateModule(ModuleType, LoadContext);
+                _initializingException = null;
+
+                if (LoadContext == null || LoadContext.IsUnloaded)
+                {
+                    LoadContext = new AssemblyLoader(Path, keepAlive: _isHostShared);
+                }
+
+                LoadContext.Load();
+
+                string typeName = _moduleTypeFullName ?? ModuleType?.FullName;
+                var module = TypeManager.InstantiateModule(typeName, LoadContext, out Type resolvedType);
+
+                if (module == null || resolvedType == null)
+                {
+                    throw new TypeLoadException($"Unable to locate or instantiate module type '{typeName}' from '{Path}'.");
+                }
+
+                ModuleType = resolvedType;
+
+                // Refresh ModuleAttribute metadata from the freshly loaded assembly (e.g., updated Version after live update).
+                var freshAttribute = resolvedType.GetCustomAttribute<ModuleAttribute>();
+                if (freshAttribute != null)
+                {
+                    freshAttribute.Name = string.Format("{0}.{1}", resolvedType.Namespace, resolvedType.Name);
+                    freshAttribute.Version = resolvedType.GetAssemblyInfo().Version;
+                    ModuleAttributes = freshAttribute;
+                }
+
                 module.ModuleAttributes = ModuleAttributes;
                 module.Host = Host;
                 Module = module;
             }
             catch (Exception ex)
             {
-                InitializingException = ex;
-                // TODO: Ensure that this error is reported correctly...
-                Host.Log(LoggingEvent.Severity.Error
+                _initializingException = ex;
+                Host?.Log(LoggingEvent.Severity.Error
                     , "An error occurred while attempting to initialize a module."
                     , Path
-                    , ModuleType.FullName
+                    , _moduleTypeFullName ?? ModuleType?.FullName
                     , ex);
             }
         }
-
 
         /// <inheritdoc/>
         public void DeinitializeModule()
         {
             Module = null;
-            
-            if (LoadContext.IsCollectible)
+
+            if (!_isHostShared)
             {
-                LoadContext.Unload();
+                // Release the Type reference so the collectible AssemblyLoadContext can be fully garbage collected.
+                ModuleType = null;
+            }
+
+            if (LoadContext != null)
+            {
+                var contextToUnload = LoadContext;
+                LoadContext = null;
+
+                if (contextToUnload.IsCollectible)
+                {
+                    contextToUnload.Unload();
+                }
             }
         }
-
 
         /// <inheritdoc/>
         public T GetSetting<T>(string name, T @default = default)
@@ -136,13 +197,11 @@ namespace NetModules.Classes
             return Module.GetSetting<T>(name, @default);
         }
 
-
         /// <inheritdoc/>
         public void Log(LoggingEvent.Severity severity, params object[] args)
         {
             Module.Log(severity, args);
         }
-
 
         /// <inheritdoc/>
         public void OnLoading()
@@ -150,13 +209,11 @@ namespace NetModules.Classes
             Module.OnLoading();
         }
 
-
         /// <inheritdoc/>
         public void OnLoaded()
         {
             Module.OnLoaded();
         }
-
 
         /// <inheritdoc/>
         public void OnAllModulesLoaded()
@@ -164,13 +221,11 @@ namespace NetModules.Classes
             Module.OnAllModulesLoaded();
         }
 
-
         /// <inheritdoc/>
         public void OnUnloading()
         {
             Module.OnUnloading();
         }
-
 
         /// <inheritdoc/>
         public void OnUnloaded()
@@ -178,13 +233,11 @@ namespace NetModules.Classes
             Module.OnUnloaded();
         }
 
-
         /// <inheritdoc/>
         public bool CanHandle(IEvent e)
         {
             return Module.CanHandle(e);
         }
-
 
         /// <inheritdoc/>
         public void Handle(IEvent e)
@@ -192,25 +245,22 @@ namespace NetModules.Classes
             Module.Handle(e);
         }
 
-
         /// <inheritdoc/>
         public override bool Equals(object obj)
         {
             if (obj is ModuleContainer container)
             {
-                container.ModuleAttributes.Name.Equals(ModuleAttributes.Name);
+                return container.ModuleAttributes.Name.Equals(ModuleAttributes.Name);
             }
 
             return base.Equals(obj);
         }
-
 
         /// <inheritdoc/>
         public override int GetHashCode()
         {
             return ModuleAttributes.Name.GetHashCode();
         }
-
 
         /// <inheritdoc/>
         public override string ToString()
@@ -220,9 +270,9 @@ namespace NetModules.Classes
                 return Module.ModuleAttributes.Name;
             }
 
-            if (InitializingException != null)
+            if (_initializingException != null)
             {
-                return InitializingException.ToString();
+                return _initializingException.ToString();
             }
 
             return base.ToString();

@@ -1,36 +1,55 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+/*
+    The MIT License (MIT)
+
+    Copyright (c) 2026 John Earnshaw, NetModules Ltd.
+    Repository Url: https://github.com/netmodules/netmodules/
+
+    Permission is hereby granted, free of charge, to any person obtaining a copy
+    of this software and associated documentation files (the "Software"), to deal
+    in the Software without restriction, including without limitation the rights
+    to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+    copies of the Software, and to permit persons to whom the Software is
+    furnished to do so, subject to the following conditions:
+
+    The above copyright notice and this permission notice shall be included in
+    all copies or substantial portions of the Software.
+
+    THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+    IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+    FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+    AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+    LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+    OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+    THE SOFTWARE.
+ */
 
 namespace NetModules.Interfaces
 {
     /// <summary>
-    /// An instance that implements <see cref="IEventTryHandler{T}"/> can handle objects that implement <see cref="IEvent"/> and return the same instance
-    /// back to the caller, while returning if the <see cref="IEvent"/> was successfully marked as handled. <see cref="IEvent.Handled"/>.
+    /// Defines convenience try-pattern event dispatch methods that process an <see cref="IEvent"/>,
+    /// return the processed instance via an <see langword="out"/> parameter, and return <see cref="IEvent.Handled"/>.
     /// </summary>
+    /// <typeparam name="T">The <see cref="IModuleHost"/> implementation type.</typeparam>
     public interface IEventTryHandler<T> where T : IModuleHost
     {
         /// <summary>
-        /// This method works the same as <see cref="IEventHandler.Handle(IEvent)"/>, and is used to handle an <see cref="IEvent"/> and return the same
-        /// <see cref="IEvent"/> back to the caller. This is useful when instantiating an <see cref="IEvent"/> for handling within its own
-        /// "if" closure and provides access to the instantiated <see cref="IEvent"/> through the outEvent parameter.
+        /// Dispatches <paramref name="inEvent"/> for handling, outputs the same instance in <paramref name="outEvent"/>,
+        /// and returns whether <see cref="IEvent.Handled"/> was set to <see langword="true"/>.
         /// </summary>
-        /// <param name="inEvent">The instance of <see cref="IEvent"/> to be handled.</param>
-        /// <param name="outEvent">The returned instance of <see cref="IEvent"/> to be handled.</param>
-        /// <returns>True if the event was marked as handles. See <see cref="IEvent.Handled"/>.</returns>
+        /// <param name="inEvent">The <see cref="IEvent"/> instance to be handled.</param>
+        /// <param name="outEvent">The same <see cref="IEvent"/> instance after handling.</param>
+        /// <returns><see langword="true"/> if the event was marked as handled; otherwise, <see langword="false"/>.</returns>
         bool TryHandle(IEvent inEvent, out IEvent outEvent);
 
 
         /// <summary>
-        /// This method works the same as <see cref="IEventHandler.Handle(IEvent)"/>, and is used to handle an <see cref="IEvent"/> and return the same
-        /// <see cref="IEvent"/> back to the caller. This is useful when instantiating an <see cref="IEvent"/> for handling within its own
-        /// "if" closure and provides access to the instantiated <see cref="IEvent"/> through the outEvent parameter.
+        /// Dispatches a strongly typed event for handling, outputs the same instance in <paramref name="outEvent"/>,
+        /// and returns whether <see cref="IEvent.Handled"/> was set to <see langword="true"/>.
         /// </summary>
-        /// <param name="inEvent">The instance of <see cref="IEvent"/> to be handled.</param>
-        /// <param name="outEvent">The returned instance of <see cref="IEvent"/> to be handled.</param>
-        /// <returns>True if the event was marked as handles. See <see cref="IEvent.Handled"/>.</returns>
+        /// <typeparam name="E">The concrete event type implementing <see cref="IEvent"/>.</typeparam>
+        /// <param name="inEvent">The event instance to be handled.</param>
+        /// <param name="outEvent">The same event instance after handling.</param>
+        /// <returns><see langword="true"/> if the event was marked as handled; otherwise, <see langword="false"/>.</returns>
         bool TryHandle<E>(E inEvent, out E outEvent) where E : IEvent;
     }
 }

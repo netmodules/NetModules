@@ -1,7 +1,7 @@
-﻿/*
+/*
     The MIT License (MIT)
 
-    Copyright (c) 2025 John Earnshaw, NetModules Foundation.
+    Copyright (c) 2026 John Earnshaw, NetModules Ltd.
     Repository Url: https://github.com/netmodules/netmodules/
 
     Permission is hereby granted, free of charge, to any person obtaining a copy
@@ -93,44 +93,46 @@ namespace NetModules
 
 
         /// <summary>
-        /// CanHandle is invoked by <see cref="Host"/> to see if this <see cref="Module"/> instance is able to handle
-        /// the requested <see cref="IEvent"/> object.
+        /// Checks whether this <see cref="Module"/> instance can handle the specified <see cref="IEvent"/>.
+        /// Invoked by <see cref="Host"/> during event dispatch.
         /// </summary>
-        /// <param name="e">The <see cref="IEvent"/>instance to to check if this <see cref="Module"/> instance can handle it.</param>
-        /// <returns></returns>
+        /// <param name="e">The <see cref="IEvent"/> instance to evaluate.</param>
+        /// <returns><see langword="true"/> if this module can handle <paramref name="e"/>; otherwise, <see langword="false"/>.</returns>
         public abstract bool CanHandle(IEvent e);
 
 
         /// <summary>
-        /// This method is invoked by <see cref="IModuleHost"/> passing an <see cref="IEvent"/> instance to this <see cref="Module"/>
-        /// for further processing. Once the <see cref="IEvent.Handled"/> property is set to true and retrned, no further processing
-        /// will occur on the <see cref="IEvent"/> instance by other modules that may be able to handle the <see cref="IEvent"/> type.
+        /// Processes an <see cref="IEvent"/> dispatched by <see cref="IModuleHost"/>.
+        /// Once <see cref="IEvent.Handled"/> is set to <see langword="true"/>, propagation stops and no further
+        /// modules will process the event.
         /// </summary>
-        /// <param name="e">The <see cref="IEvent"/> instance to be handled by this <see cref="Module"/>.</param>
+        /// <param name="e">The <see cref="IEvent"/> instance to handle.</param>
         public abstract void Handle(IEvent e);
 
 
         /// <summary>
-        /// Implemented due to demand. An object implementing <see cref="IModule"/> may often require the ability to retrieve configurable settings.
-        /// This method is implemented in <see cref="Module"/> and acts as a wrapper for raising a <see cref="GetSettingEvent"/> into the
-        /// <see cref="Host"/> for handling. If a <see cref="Module"/> is not loaded that can handle <see cref="GetSettingEvent"/> then this method
-        /// will fail and attempt to log using <see cref="Module.Log(LoggingEvent.Severity, object[])"/>. Functionality can be overridden.
+        /// Retrieves a typed configuration setting for this module by raising a <see cref="GetSettingEvent"/> through
+        /// <see cref="Host"/>. If no loaded module handles <see cref="GetSettingEvent"/> or the value cannot be converted,
+        /// returns <paramref name="default"/> and logs an error via <see cref="Log(LoggingEvent.Severity, object[])"/>.
         /// </summary>
-        /// <typeparam name="T">The type of the required setting.</typeparam>
-        /// <param name="name">The identifier string for the required setting. This is passed to the generated <see cref="IEventInput"/>.</param>
-        /// <param name="default">The default setting to return if a configured setting is not available or the returned setting is the wrong type.</param>
+        /// <typeparam name="T">The expected type of the requested setting.</typeparam>
+        /// <param name="name">The setting key or identifier.</param>
+        /// <param name="default">The fallback value to return if the setting is unavailable or incompatible.</param>
+        /// <returns>The resolved setting value, or <paramref name="default"/> if unavailable.</returns>
         public virtual T GetSetting<T>(string name, T @default = default) => GetSetting(name, @default, false);
 
         /// <summary>
-        /// Implemented due to demand. An object implementing <see cref="IModule"/> may often require the ability to retrieve configurable settings.
-        /// This method is implemented in <see cref="Module"/> and acts as a wrapper for raising a <see cref="GetSettingEvent"/> into the
-        /// <see cref="Host"/> for handling. If a <see cref="Module"/> is not loaded that can handle <see cref="GetSettingEvent"/> then this method
-        /// will fail and attempt to log using <see cref="Module.Log(LoggingEvent.Severity, object[])"/>. Functionality can be overridden.
+        /// Retrieves a typed configuration setting for this module by raising a <see cref="GetSettingEvent"/> through
+        /// <see cref="Host"/>, with an option to suppress error logging if the setting is not handled.
         /// </summary>
-        /// <typeparam name="T">The type of the required setting.</typeparam>
-        /// <param name="name">The identifier string for the required setting. This is passed to the generated <see cref="IEventInput"/>.</param>
-        /// <param name="default">The default setting to return if a configured setting is not available or the returned setting is the wrong type.</param>
-        /// <param name="suppressLogMessage">Set to true if you do not wish to raise a <see cref="LoggingEvent"/> if the underlying <see cref="GetSettingEvent"/> is not marked as handled.</param>
+        /// <typeparam name="T">The expected type of the requested setting.</typeparam>
+        /// <param name="name">The setting key or identifier.</param>
+        /// <param name="default">The fallback value to return if the setting is unavailable or incompatible.</param>
+        /// <param name="suppressLogMessage">
+        /// If <see langword="true"/>, suppresses raising a <see cref="LoggingEvent"/> when the underlying
+        /// <see cref="GetSettingEvent"/> is not marked as handled.
+        /// </param>
+        /// <returns>The resolved setting value, or <paramref name="default"/> if unavailable.</returns>
         public virtual T GetSetting<T>(string name, T @default = default, bool suppressLogMessage = false)
         {
             /*
@@ -300,8 +302,9 @@ namespace NetModules
 
 
         /// <summary>
-        /// Returns the <see cref="ModuleAttribute.Name"/>
+        /// Returns the <see cref="ModuleAttribute.Name"/> of this module.
         /// </summary>
+        /// <returns>The module's string name.</returns>
         public override string ToString()
         {
             return ModuleAttributes.Name;
@@ -309,9 +312,11 @@ namespace NetModules
 
 
         /// <summary>
-        /// Checks to see if the objects are equal. If the comparing object is a <see cref="Module"/> then <see cref="ModuleAttribute.Name"/>
-        /// is used for comparison.
+        /// Determines whether the specified object is equal to this <see cref="Module"/> by comparing
+        /// <see cref="ModuleAttribute.Name"/> when <paramref name="obj"/> is a <see cref="Module"/>.
         /// </summary>
+        /// <param name="obj">The object to compare with this module.</param>
+        /// <returns><see langword="true"/> if equal; otherwise, <see langword="false"/>.</returns>
         public override bool Equals(object obj)
         {
             if (obj is Module module)
@@ -324,9 +329,9 @@ namespace NetModules
 
 
         /// <summary>
-        /// Returns the <see cref="ModuleAttribute.Name"/> HashCode for comparison.
+        /// Returns the hash code of <see cref="ModuleAttribute.Name"/>.
         /// </summary>
-        /// <returns></returns>
+        /// <returns>A 32-bit signed integer hash code.</returns>
         public override int GetHashCode()
         {
             return ModuleAttributes.Name.GetHashCode();
@@ -334,8 +339,10 @@ namespace NetModules
 
 
         /// <summary>
-        /// Should we be able to implicitly convert a <see cref="Module"/> to a <see cref="string"/>?
+        /// Implicitly converts a <see cref="Module"/> to its <see cref="ModuleAttribute.Name"/> string representation.
         /// </summary>
+        /// <param name="m">The module instance to convert.</param>
+        /// <returns>The string representation of the module's name.</returns>
         public static implicit operator string(Module m)
         {
             return m.ModuleAttributes.Name.ToString();

@@ -1,7 +1,7 @@
-﻿/*
+/*
     The MIT License (MIT)
 
-    Copyright (c) 2025 John Earnshaw, NetModules Foundation.
+    Copyright (c) 2026 John Earnshaw, NetModules Ltd.
     Repository Url: https://github.com/netmodules/netmodules/
 
     Permission is hereby granted, free of charge, to any person obtaining a copy
@@ -39,13 +39,13 @@ namespace NetModules.Interfaces
 
 
         /// <summary>
-        /// Can be used to check for compatibility by other instances implementing IModule in case of a specific version dependancy.
+        /// Can be used to check for compatibility by other instances implementing <see cref="IModule"/> in case of a specific version dependency.
         /// </summary>
         Version Version { get; }
 
 
         /// <summary>
-        /// The Description property allows you to briefly explain what this instance of IModule is used for.
+        /// The Description property allows you to briefly explain what this instance of <see cref="IModule"/> is used for.
         /// </summary>
         string Description { get; }
 
@@ -55,37 +55,34 @@ namespace NetModules.Interfaces
         string[] AdditionalInformation { get; }
 
         /// <summary>
-        /// Dependencies can contain a list of <see cref="ModuleName"/> each in string format. These modules should
-        /// be available and loaded for the current IModule to be able to successfully handle its own events.
+        /// Dependencies can contain a list of <see cref="ModuleName"/> values in string format. These modules should
+        /// be available and loaded for the current <see cref="IModule"/> to successfully handle its own events.
         /// </summary>
         string[] Dependencies { get; }
 
 
         /// <summary>
-        /// This allows the instance of IModule to inform IModuleHost of the priority that it would like to handle
-        /// IEvents. 
+        /// Allows the <see cref="IModule"/> to specify the priority in which it handles events. Lower values run first.
         /// </summary>
         short HandlePriority { get; }
 
 
         /// <summary>
-        /// This property informs ModuleHost and ModuleCollection whether or not to load this module as a default module.
-        /// It allows you have the option to conditionally load a module mannually.
+        /// Informs <see cref="ModuleHost"/> and <see cref="IModuleCollection"/> whether to load this module automatically
+        /// when no explicit module list is supplied. Set to <see langword="false"/> to require manual loading.
         /// </summary>
         bool AutoLoad { get; }
 
 
         /// <summary>
-        /// This allows the instance of IModule to inform IModuleHost of the priority that it should be loaded.
+        /// Allows the <see cref="IModule"/> to specify the priority order in which it should be loaded. Lower values load first.
         /// </summary>
         short LoadPriority { get; }
 
 
         /// <summary>
-        /// This property tells the ModuleHost to fully load the instance of IModule before loading other modules.
-        /// This will work alongside LoadPriority but should be considered as loading of primary and secondary modules
-        /// where an IModule instance with LoadFirst set to true will invoke both OnLoading() and Onloaded() before
-        /// other module instances.
+        /// Instructs <see cref="ModuleHost"/> to fully load this <see cref="IModule"/> (invoking both
+        /// <see cref="IModule.OnLoading"/> and <see cref="IModule.OnLoaded"/>) before loading secondary modules.
         /// </summary>
         bool LoadFirst { get; }
     }

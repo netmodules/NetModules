@@ -1,7 +1,7 @@
-﻿/*
+/*
     The MIT License (MIT)
 
-    Copyright (c) 2025 John Earnshaw, NetModules Foundation.
+    Copyright (c) 2026 John Earnshaw, NetModules Ltd.
     Repository Url: https://github.com/netmodules/netmodules/
 
     Permission is hereby granted, free of charge, to any person obtaining a copy
@@ -51,15 +51,10 @@ namespace NetModules.Attributes
 
 
         /// <summary>
-        /// Using this attribute you can assign one or more strict <see cref="IEventHandler"/>s by their <see cref="ModuleName"/>
-        /// This allows an event to strictly define its handlers and prevent any other <see cref="IEventHandler"/> from handling it,
-        /// such as if an <see cref="IEventHandler"/> can global handle any <see cref="IEvent"/>, it will not recieve this event for
-        /// handling. This also applies to any <see cref="IEventPostHandler"/> and any <see cref="IEventPreHandler"/>.
-        /// 
-        /// Be aware that if this attribute is used, and a <see cref="IModule"/>'s <see cref="ModuleName"/> is not in this list,
-        /// it will no longer be able to handle this event. If a <see cref="ModuleName"/>'s changes, this attribute on any <see cref="IEvent"/>
-        /// will also require updating.
+        /// Initializes a new instance of the <see cref="EventHandlerAttribute"/> class restricting event handling,
+        /// pre-handling, and post-handling strictly to the specified module names.
         /// </summary>
+        /// <param name="moduleNames">One or more <see cref="ModuleName"/> strings allowed to handle the decorated event.</param>
         public EventHandlerAttribute(params string[] moduleNames)
         {
             ModuleNames = moduleNames;

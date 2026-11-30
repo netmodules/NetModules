@@ -1,12 +1,33 @@
-﻿using System;
-using System.Collections.Generic;
-using System.IO;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+/*
+    The MIT License (MIT)
+
+    Copyright (c) 2026 John Earnshaw, NetModules Ltd.
+    Repository Url: https://github.com/netmodules/netmodules/
+
+    Permission is hereby granted, free of charge, to any person obtaining a copy
+    of this software and associated documentation files (the "Software"), to deal
+    in the Software without restriction, including without limitation the rights
+    to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+    copies of the Software, and to permit persons to whom the Software is
+    furnished to do so, subject to the following conditions:
+
+    The above copyright notice and this permission notice shall be included in
+    all copies or substantial portions of the Software.
+
+    THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+    IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+    FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+    AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+    LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+    OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+    THE SOFTWARE.
+ */
 
 namespace NetModules.Classes
 {
+    /// <summary>
+    /// Internal string constants used for NetModules log messages, exception messages, and protected event metadata keys.
+    /// </summary>
     internal class Constants
     {
         internal const string _NameValueEmpty = "The name value can not be a null or empty string.";
@@ -33,7 +54,7 @@ namespace NetModules.Classes
         internal const string _ModulesImporting = "Importing {0} modules...";
         internal const string _ModulesImported = "Modules imported.";
         internal const string _ModuleInitializing = "Initializing module...";
-        internal const string _ModuleDeinitializing = "Denitializing module...";
+        internal const string _ModuleDeinitializing = "Deinitializing module...";
         internal const string _ModuleImportError = "An error occurred while attempting to import a module.";
         internal const string _ModuleMissingDependencies = "Module has missing dependencies.";
         internal const string _ModuleLoadingError = "An error occurred while attempting to load a module.";

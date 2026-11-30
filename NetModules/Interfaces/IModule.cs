@@ -1,7 +1,7 @@
-﻿/*
+/*
     The MIT License (MIT)
 
-    Copyright (c) 2025 John Earnshaw, NetModules Foundation.
+    Copyright (c) 2026 John Earnshaw, NetModules Ltd.
     Repository Url: https://github.com/netmodules/netmodules/
 
     Permission is hereby granted, free of charge, to any person obtaining a copy
@@ -62,13 +62,13 @@ namespace NetModules.Interfaces
 
 
         /// <summary>
-        /// Implemented due to demand. An object implementing IModule may often require the ability to retrieve configurable settings. This method is implemented in Module
-        /// and acts as a wrapper for pushing a GetSettingEvent into the IModuleHost for handling. If a module is not provided to handle the GetSettingEvent then retrieving
-        /// the requested setting will fail. Functionality can be overridden. For security reasons this IModule should not be allowed to access another IModule instances settings.
+        /// Retrieves a configurable setting for this module by raising a <see cref="GetSettingEvent"/> through <see cref="Host"/>.
+        /// If no module is loaded to handle <see cref="GetSettingEvent"/>, returns <paramref name="default"/>.
         /// </summary>
         /// <typeparam name="T">The type of the required setting.</typeparam>
-        /// <param name="name">The identifier string for the required setting. This is passed to the generated LoggingEvent for handling.</param>
-        /// <param name="default">The default setting to use if a configured setting is not available or if the returned setting is the wrong type.</param>
+        /// <param name="name">The identifier string for the required setting passed to the generated <see cref="GetSettingEvent"/>.</param>
+        /// <param name="default">The default value to return if a configured setting is unavailable or of an incompatible type.</param>
+        /// <returns>The resolved setting value, or <paramref name="default"/> if unavailable.</returns>
         T GetSetting<T>(string name, T @default = default);
 
 

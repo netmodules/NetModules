@@ -1,7 +1,7 @@
-﻿/*
+/*
     The MIT License (MIT)
 
-    Copyright (c) 2025 John Earnshaw, NetModules Foundation.
+    Copyright (c) 2026 John Earnshaw, NetModules Ltd.
     Repository Url: https://github.com/netmodules/netmodules/
 
     Permission is hereby granted, free of charge, to any person obtaining a copy
@@ -29,7 +29,8 @@ using NetModules.Classes;
 namespace NetModules.Interfaces
 {
     /// <summary>
-    /// 
+    /// Represents a container managing a discovered <see cref="IModule"/> type, its assembly path,
+    /// its collectible <see cref="AssemblyLoader"/> context, and its initialization lifecycle.
     /// </summary>
     public interface IModuleContainer
     {

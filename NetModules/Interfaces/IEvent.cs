@@ -1,7 +1,7 @@
-﻿/*
+/*
     The MIT License (MIT)
 
-    Copyright (c) 2025 John Earnshaw, NetModules Foundation.
+    Copyright (c) 2026 John Earnshaw, NetModules Ltd.
     Repository Url: https://github.com/netmodules/netmodules/
 
     Permission is hereby granted, free of charge, to any person obtaining a copy
@@ -28,8 +28,11 @@ using System.Collections.Generic;
 namespace NetModules.Interfaces
 {
     /// <summary>
-    /// An object that implements <see cref="IEvent"/> can be handled by an instance that implements <see cref="IEventHandler"/>.
+    /// Defines a strongly typed event with dedicated <typeparamref name="I"/> input and <typeparamref name="O"/> output payloads
+    /// that can be dispatched by an <see cref="IModuleHost"/> and processed by an <see cref="IEventHandler"/>.
     /// </summary>
+    /// <typeparam name="I">The event input payload type implementing <see cref="IEventInput"/>.</typeparam>
+    /// <typeparam name="O">The event output payload type implementing <see cref="IEventOutput"/>.</typeparam>
     public interface IEvent<I, O> : IEvent
         where I : IEventInput
         where O : IEventOutput
@@ -74,30 +77,23 @@ namespace NetModules.Interfaces
 
 
         /// <summary>
-        /// It has been required by modules that are designed to handle generic types of IEvent and need access to IModuleEvent.Input where available.
-        /// Since directly casting to <see cref="IEvent{I, O}"/> in not allowed we must expose and handle this implementation through <see cref="IEvent"/>
-        /// directly. This can be done using <see cref="System.Reflection"/> or more efficiently over time, due to DLR caching, using dynamic casting.
-        /// Eg. return ((dynamic)this).Input as IEventInput;
+        /// Returns the event's <see cref="IEventInput"/> payload without requiring knowledge of the event's generic type arguments.
         /// </summary>
+        /// <returns>The <see cref="IEventInput"/> payload associated with this event.</returns>
         IEventInput GetEventInput();
 
 
         /// <summary>
-        /// It has been required by modules that are designed to handle generic types of IEvent and need access to IModuleEvent.Output where available.
-        /// Since directly casting to <see cref="IEvent{I, O}"/> in not allowed we must expose and handle this implementation through <see cref="IEvent"/>
-        /// directly. This can be done using <see cref="System.Reflection"/> or more efficiently over time, due to DLR caching, using dynamic casting.
-        /// Eg. return ((dynamic)this).Output as IEventOutput;
+        /// Returns the event's <see cref="IEventOutput"/> payload without requiring knowledge of the event's generic type arguments.
         /// </summary>
+        /// <returns>The <see cref="IEventOutput"/> payload associated with this event.</returns>
         IEventOutput GetEventOutput();
 
 
         /// <summary>
-        /// It has been required by modules that are designed to handle generic types of IEvent and need access to the setter for IModuleEvent.Output.
-        /// Since directly casting to <see cref="IEvent{I, O}"/> in not allowed we must expose and handle this implementation through <see cref="IEvent"/>
-        /// directly. This can be done using <see cref="System.Reflection"/>. DLR does not allow setting the <see cref="IEvent{I, O}.Output"/> property via
-        /// dynamic object when the known object type is <see cref="IEventOutput"/> due to additional type checks.
-        /// Eg. GetType().GetProperty("Output").SetValue(this, output);
+        /// Sets the event's <see cref="IEventOutput"/> payload without requiring knowledge of the event's generic type arguments.
         /// </summary>
+        /// <param name="output">The <see cref="IEventOutput"/> instance to assign if compatible with the event's output type.</param>
         void SetEventOutput(IEventOutput output);
     }
 }

@@ -1,7 +1,7 @@
-﻿/*
+/*
     The MIT License (MIT)
 
-    Copyright (c) 2025 John Earnshaw, NetModules Foundation.
+    Copyright (c) 2026 John Earnshaw, NetModules Ltd.
     Repository Url: https://github.com/netmodules/netmodules/
 
     Permission is hereby granted, free of charge, to any person obtaining a copy
@@ -29,49 +29,66 @@ using System.Collections.Generic;
 namespace NetModules.Interfaces
 {
     /// <summary>
-    /// 
+    /// Defines a collection of discovered <see cref="IEvent"/> types managed by an <see cref="IModuleHost"/>,
+    /// including methods to inspect, instantiate, import, unload, and reload event assemblies.
     /// </summary>
     public interface IEventCollection
     {
         /// <summary>
-        /// Return a instance of an Event object that implements <see cref="IEvent"/>.
+        /// Instantiates a concrete <see cref="IEvent"/> instance from its discovered <see cref="Type"/>.
         /// </summary>
-        /// <param name="type"></param>
-        /// <returns>Solid instance of the relevant type based on the string.</returns>
+        /// <param name="type">The concrete <see cref="Type"/> of the event to instantiate.</param>
+        /// <returns>A newly created <see cref="IEvent"/> instance, or <see langword="null"/> if not found or instantiation failed.</returns>
         IEvent GetSolidEventFromType(Type type);
 
-
         /// <summary>
-        /// Return a instance of an Event object that implements <see cref="IEvent{I, O}"/>.
+        /// Instantiates a concrete <see cref="IEvent"/> instance from its generic type signature.
         /// </summary>
-        /// <returns>Solid instance of the relevant type based on the string.</returns>
+        /// <typeparam name="T">The concrete event type implementing <see cref="IEvent{I, O}"/>.</typeparam>
+        /// <typeparam name="I">The event input type implementing <see cref="IEventInput"/>.</typeparam>
+        /// <typeparam name="O">The event output type implementing <see cref="IEventOutput"/>.</typeparam>
+        /// <returns>A newly created <see cref="IEvent"/> instance, or <see langword="null"/> if not found or instantiation failed.</returns>
         IEvent GetSolidEventFromType<T, I, O>() where T : IEvent<I, O> where I : IEventInput where O : IEventOutput;
 
-
         /// <summary>
-        /// Return a instance of an Event object that implements <see cref="IEvent"/> using an
-        /// <see cref="EventName"/> identifier.
+        /// Instantiates a concrete <see cref="IEvent"/> instance using its registered <see cref="EventName"/>.
         /// </summary>
-        /// <param name="name">The name of the event to instantiate.</param>
-        /// <returns>Solid instance of the relevant type based on the specified name of the event.</returns>
+        /// <param name="name">The unique <see cref="EventName"/> of the event to instantiate.</param>
+        /// <returns>A newly created <see cref="IEvent"/> instance, or <see langword="null"/> if not found or instantiation failed.</returns>
         IEvent GetSolidEventFromName(EventName name);
 
-
         /// <summary>
-        /// Return a list of all Events known to the current instance of <see cref="IModuleHost"/>.
+        /// Returns a list of all <see cref="EventName"/> identifiers known to the current <see cref="IModuleHost"/>.
         /// </summary>
+        /// <returns>A list of known <see cref="EventName"/> values.</returns>
         IList<EventName> GetKnownEvents();
 
-
         /// <summary>
-        /// Should return a list of all event types known to the current instance of <see cref="IModuleHost"/>.
+        /// Returns a list of all concrete event <see cref="Type"/> objects known to the current <see cref="IModuleHost"/>.
         /// </summary>
+        /// <returns>A list of known event <see cref="Type"/> objects.</returns>
         IList<Type> GetKnownEventTypes();
 
+        /// <summary>
+        /// Returns the file <see cref="Uri"/> locations of all assemblies exporting discovered events.
+        /// </summary>
+        /// <returns>A list of distinct event assembly file <see cref="Uri"/> locations.</returns>
+        IList<Uri> GetEventAssemblyLocations();
 
         /// <summary>
-        /// Return a list of all Events assembly locations to the current instance of <see cref="IModuleHost"/>.
+        /// Discovers and imports event assemblies from the <see cref="IModuleHost.WorkingDirectory"/>.
         /// </summary>
-        IList<Uri> GetEventAssemblyLocations();
+        void ImportEvents();
+
+        /// <summary>
+        /// Releases all imported event type references and unloads any collectible event assemblies
+        /// so updated event DLLs can be replaced on disk and reloaded.
+        /// </summary>
+        void UnloadEvents();
+
+        /// <summary>
+        /// Unloads all collectible event assemblies and re-imports events from disk.
+        /// </summary>
+        void ReloadEvents();
     }
 }

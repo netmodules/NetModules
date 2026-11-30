@@ -1,7 +1,7 @@
-﻿/*
+/*
     The MIT License (MIT)
 
-    Copyright (c) 2025 John Earnshaw, NetModules Foundation.
+    Copyright (c) 2026 John Earnshaw, NetModules Ltd.
     Repository Url: https://github.com/netmodules/netmodules/
 
     Permission is hereby granted, free of charge, to any person obtaining a copy
@@ -28,174 +28,342 @@ using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Collections.Generic;
+using System.Runtime.Loader;
 using NetModules.Interfaces;
 
 namespace NetModules.Classes
 {
     /// <summary>
-    /// 
+    /// Provides discovery and instantiation utilities for NetModules <see cref="Module"/> and <see cref="IEvent"/> types
+    /// across assemblies in the host working directory, using collectible <see cref="AssemblyLoader"/> contexts
+    /// so external plugin assemblies can be unloaded without locking files on disk.
     /// </summary>
     [Serializable]
     public sealed class TypeManager
     {
         private TypeManager() { }
 
-
         /// <summary>
-        /// Find Modules. Directory depth can be controlled and is set to maximum depth by default. If you would like to create modules that
-        /// are also ModuleHosts themselves, it is a good idea nest modules one directory level deep followed by nesting submodules another
-        /// level deep. This will isolate parent modules from submodules.
+        /// Discovers all concrete module types assignable to <typeparamref name="T"/> in assemblies located within
+        /// <paramref name="path"/> up to the specified <paramref name="directoryDepth"/>.
+        /// If you create modules that are themselves <see cref="IModuleHost"/> instances, nest modules one directory
+        /// level deep followed by submodules another level deep to isolate parent modules from submodules.
         /// </summary>
-        /// <param name="host">The Module's ModuleHost.</param>
-        /// <param name="path">Where to search for DLL's that export IModule.</param>
-        /// <param name="directoryDepth">How many subdirectories deep of path be searched.</param>
+        /// <typeparam name="T">The base <see cref="Module"/> type to search for.</typeparam>
+        /// <param name="host">The <see cref="IModuleHost"/> discovering the modules.</param>
+        /// <param name="path">The directory <see cref="Uri"/> to search for assemblies exporting <typeparamref name="T"/>.</param>
+        /// <param name="directoryDepth">The maximum subdirectory depth below <paramref name="path"/> to search.</param>
+        /// <returns>A list of <see cref="IModuleContainer"/> instances representing the discovered modules.</returns>
         public static IList<IModuleContainer> FindModules<T>(IModuleHost host, Uri path, int directoryDepth = int.MaxValue) where T : Module
         {
-            var types = DllTypeSearch(host, typeof(T), path, directoryDepth);
             var containers = new List<IModuleContainer>();
+            var candidateFiles = GetCandidateAssemblyFiles(path, directoryDepth);
+            var targetType = typeof(T);
 
-            foreach (var t in types)
+            foreach (var filePath in candidateFiles)
             {
-                var attribute = t.GetCustomAttribute<ModuleAttribute>();
-
-                if (attribute == null)
+                AssemblyName assemblyName;
+                try
                 {
-                    throw new NotImplementedException(string.Format(Constants._TypeManagerNoModuleDecoration, t.Name));
+                    // Skip native DLLs and .NET native apphost .exe files without creating an AssemblyLoadContext.
+                    assemblyName = AssemblyName.GetAssemblyName(filePath);
+                }
+                catch (BadImageFormatException)
+                {
+                    continue;
+                }
+                catch
+                {
+                    continue;
                 }
 
-                attribute.Name = string.Format("{0}.{1}", t.Namespace, t.Name);
-                attribute.Version = t.GetAssemblyInfo().Version;
-                var location = t.GetPathToAssembly(false);
-                containers.Add(new ModuleContainer(location, t, attribute, host));
+                var assemblyUri = new Uri(filePath);
+                bool isHostShared = AssemblyLoader.IsHostSharedAssembly(assemblyName.Name);
+
+                AssemblyLoader discoveryLoader = null;
+                try
+                {
+                    Assembly assembly;
+                    if (isHostShared)
+                    {
+                        discoveryLoader = new AssemblyLoader(assemblyUri, keepAlive: true);
+                        assembly = discoveryLoader.Load();
+                    }
+                    else
+                    {
+                        discoveryLoader = new AssemblyLoader(assemblyUri, keepAlive: false);
+                        assembly = discoveryLoader.Load();
+                    }
+
+                    if (assembly == null)
+                    {
+                        if (!filePath.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
+                        {
+                            host?.Log(Events.LoggingEvent.Severity.Error
+                                , Constants._TypeManagerUnableToIterateAssembly
+                                , assemblyUri
+                                , targetType.FullName);
+                        }
+
+                        continue;
+                    }
+
+                    foreach (Type t in assembly.GetExportedTypes())
+                    {
+                        if ((targetType == t || targetType.IsAssignableFrom(t)) && !t.IsAbstract && !t.IsInterface)
+                        {
+                            var attribute = t.GetCustomAttribute<ModuleAttribute>();
+
+                            if (attribute == null)
+                            {
+                                throw new NotImplementedException(string.Format(Constants._TypeManagerNoModuleDecoration, t.Name));
+                            }
+
+                            attribute.Name = string.Format("{0}.{1}", t.Namespace, t.Name);
+                            attribute.Version = t.GetAssemblyInfo().Version;
+
+                            if (isHostShared)
+                            {
+                                containers.Add(new ModuleContainer(assemblyUri, t, attribute, host));
+                            }
+                            else
+                            {
+                                // Store only the type full name (string) so the temporary discovery AssemblyLoadContext
+                                // is not pinned by a System.Type reference and can be immediately unloaded.
+                                containers.Add(new ModuleContainer(assemblyUri, t.FullName, attribute, host));
+                            }
+                        }
+                    }
+                }
+                catch (NotImplementedException)
+                {
+                    throw;
+                }
+                catch (Exception ex)
+                {
+                    host?.Log(Events.LoggingEvent.Severity.Error
+                        , Constants._TypeManagerUnableToIterateAssembly
+                        , assemblyUri
+                        , targetType.FullName
+                        , ex);
+                }
+                finally
+                {
+                    if (!isHostShared && discoveryLoader != null)
+                    {
+                        discoveryLoader.Unload();
+                    }
+                }
             }
 
             return containers;
         }
 
-
         /// <summary>
-        /// Find Events. Direcotry depth can be controlled and is set to maximum depth by default. If you would like to create modules that
-        /// are also ModuleHosts themselves, it is a good idea nest modules one directory level deep followed by nesting submodules another
-        /// level deep. This will isolate parent module events from submodule events.
+        /// Discovers all concrete event types assignable to <typeparamref name="T"/> in assemblies located within
+        /// <paramref name="path"/> up to the specified <paramref name="directoryDepth"/>.
         /// </summary>
-        /// <param name="host">The <see cref="IModuleHost"/> instance that is searching for <see cref="IEvent"/>s.</param>
-        /// <param name="path">Where to search for DLL's that export <see cref="IEvent"/>.</param>
-        /// <param name="directoryDepth">How many subdirectories deep of path be searched.</param>
+        /// <typeparam name="T">The base <see cref="IEvent"/> type to search for.</typeparam>
+        /// <param name="host">The <see cref="IModuleHost"/> discovering the events.</param>
+        /// <param name="path">The directory <see cref="Uri"/> to search for assemblies exporting <typeparamref name="T"/>.</param>
+        /// <param name="directoryDepth">The maximum subdirectory depth below <paramref name="path"/> to search.</param>
+        /// <returns>A list of discovered <see cref="Type"/> objects implementing <see cref="IEvent{I, O}"/>.</returns>
         public static IList<Type> FindEvents<T>(IModuleHost host, Uri path, int directoryDepth = int.MaxValue) where T : IEvent
         {
-            var types = DllTypeSearch(host, typeof(T), path, directoryDepth);
-            var events = new List<Type>();
+            return FindEventsWithLoaders<T>(host, path, directoryDepth, out _);
+        }
 
-            foreach (var t in types)
+        /// <summary>
+        /// Discovers all concrete event types assignable to <typeparamref name="T"/> and returns the collectible
+        /// <see cref="AssemblyLoader"/> instances that own any dynamically loaded event assemblies so the caller
+        /// (such as <see cref="EventCollection"/>) can later unload them cleanly.
+        /// </summary>
+        /// <typeparam name="T">The base <see cref="IEvent"/> type to search for.</typeparam>
+        /// <param name="host">The <see cref="IModuleHost"/> discovering the events.</param>
+        /// <param name="path">The directory <see cref="Uri"/> to search for assemblies exporting <typeparamref name="T"/>.</param>
+        /// <param name="directoryDepth">The maximum subdirectory depth below <paramref name="path"/> to search.</param>
+        /// <param name="eventLoadContexts">
+        /// When this method returns, contains the list of collectible <see cref="AssemblyLoader"/> instances
+        /// created for dynamically discovered event assemblies.
+        /// </param>
+        /// <returns>A list of discovered <see cref="Type"/> objects implementing <see cref="IEvent{I, O}"/>.</returns>
+        internal static IList<Type> FindEventsWithLoaders<T>(
+            IModuleHost host,
+            Uri path,
+            int directoryDepth,
+            out List<AssemblyLoader> eventLoadContexts) where T : IEvent
+        {
+            var events = new List<Type>();
+            eventLoadContexts = new List<AssemblyLoader>();
+            var candidateFiles = GetCandidateAssemblyFiles(path, directoryDepth);
+            var targetType = typeof(T);
+
+            foreach (var filePath in candidateFiles)
             {
-                if (!t.GetInterfaces().Any(x => x.IsGenericType && x.GetGenericTypeDefinition() == typeof(IEvent<,>)))
+                AssemblyName assemblyName;
+                try
                 {
-                    throw new NotImplementedException(string.Format(Constants._TypeManagerNoIEventImplementation, t.Name));
+                    assemblyName = AssemblyName.GetAssemblyName(filePath);
+                }
+                catch (BadImageFormatException)
+                {
+                    continue;
+                }
+                catch
+                {
+                    continue;
                 }
 
-                events.Add(t);
+                var assemblyUri = new Uri(filePath);
+                bool isHostShared = AssemblyLoader.IsHostSharedAssembly(assemblyName.Name);
+                AssemblyLoader loader = null;
+                bool keepLoader = false;
+
+                try
+                {
+                    loader = new AssemblyLoader(assemblyUri, keepAlive: isHostShared);
+                    var assembly = loader.Load();
+
+                    if (assembly == null)
+                    {
+                        if (!filePath.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
+                        {
+                            host?.Log(Events.LoggingEvent.Severity.Error
+                                , Constants._TypeManagerUnableToIterateAssembly
+                                , assemblyUri
+                                , targetType.FullName);
+                        }
+
+                        continue;
+                    }
+
+                    var matchedTypes = new List<Type>();
+                    foreach (Type t in assembly.GetExportedTypes())
+                    {
+                        if ((targetType == t || targetType.IsAssignableFrom(t)) && !t.IsAbstract && !t.IsInterface)
+                        {
+                            if (!t.GetInterfaces().Any(x => x.IsGenericType && x.GetGenericTypeDefinition() == typeof(IEvent<,>)))
+                            {
+                                throw new NotImplementedException(string.Format(Constants._TypeManagerNoIEventImplementation, t.Name));
+                            }
+
+                            matchedTypes.Add(t);
+                        }
+                    }
+
+                    if (matchedTypes.Count > 0)
+                    {
+                        events.AddRange(matchedTypes);
+
+                        if (!isHostShared)
+                        {
+                            // Register this collectible Event AssemblyLoader as shared so all Modules
+                            // resolve references to these Event types to the exact same Assembly instance.
+                            loader.RegisterAsShared();
+                            eventLoadContexts.Add(loader);
+                            keepLoader = true;
+                        }
+                    }
+                }
+                catch (NotImplementedException)
+                {
+                    throw;
+                }
+                catch (Exception ex)
+                {
+                    host?.Log(Events.LoggingEvent.Severity.Error
+                        , Constants._TypeManagerUnableToIterateAssembly
+                        , assemblyUri
+                        , targetType.FullName
+                        , ex);
+                }
+                finally
+                {
+                    if (!keepLoader && !isHostShared && loader != null)
+                    {
+                        loader.Unload();
+                    }
+                }
             }
 
             return events;
         }
 
-
-        /// <summary>
-        /// 
-        /// </summary>
-        private static List<Type> DllTypeSearch(IModuleHost host, Type @type, Uri path, int directoryDepth = int.MaxValue)
+        private static List<string> GetCandidateAssemblyFiles(Uri path, int directoryDepth)
         {
-            var startingDepth = Count(Path.DirectorySeparatorChar, path.LocalPath);
-
-            if (!Directory.Exists(path.LocalPath))
+            if (path == null || !path.IsFile)
             {
-                throw new ArgumentException(string.Format(Constants._TypeManagerInvalidPath, path.LocalPath), nameof(path));
+                throw new ArgumentException(string.Format(Constants._TypeManagerInvalidPath, path?.ToString() ?? string.Empty), nameof(path));
             }
 
-            var dlls = Directory.GetFiles(path.LocalPath, "*.dll", SearchOption.AllDirectories).ToList();
-            dlls.AddRange(Directory.GetFiles(path.LocalPath, "*.exe", SearchOption.AllDirectories));
+            string localPath = Path.GetFullPath(path.LocalPath).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
 
-            dlls = dlls.Where(d => Count(Path.DirectorySeparatorChar, d) <= startingDepth + directoryDepth).ToList();
-            var useable = dlls.SelectMany((dll) => GetUseableTypes(host, new Uri(dll), @type)).ToList();
-            return useable;
-        }
-
-
-        /// <summary>
-        /// 
-        /// </summary>
-        private static IList<Type> GetUseableTypes(IModuleHost host, Uri assemblyPath, Type type)
-        {
-            var ret = new List<Type>();
-            
-            
-            // Wrapped try/catch for instances where a dll or exe file can not be loaded with .NET reflection, in this case we
-            // would presume that the assembly being loaded is not a .NET assembly and therefore can not contain any useable
-            // types.
-            try
+            if (!Directory.Exists(localPath))
             {
-                var loader = new AssemblyLoader(assemblyPath);
-                var assembly = loader.Load();
-
-                if (assembly == null)
-                {
-                    // TODO:
-                    // Check why exe file throws an Exception
-                    // "Could not load file or assembly '[PATH]'. The module was expected to contain an assembly manifest."
-                    // For now, ignore...
-                    if (!assemblyPath.AbsolutePath.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
-                    {
-                        host.Log(Events.LoggingEvent.Severity.Error
-                            , Constants._TypeManagerUnableToIterateAssembly
-                            , assemblyPath
-                            , type.FullName);
-                    }
-
-                    return ret;
-                }
-
-                foreach (Type t in assembly.GetExportedTypes())
-                {
-                    if ((type == t || type.IsAssignableFrom(t)) && !t.IsAbstract && !t.IsInterface)
-                    {
-                        ret.Add(t);
-                    }
-                }
-
-                loader.Unload();
+                throw new ArgumentException(string.Format(Constants._TypeManagerInvalidPath, localPath), nameof(path));
             }
-            catch (Exception ex)
-            {
-                host.Log(Events.LoggingEvent.Severity.Error
-                    , Constants._TypeManagerUnableToIterateAssembly
-                    , assemblyPath
-                    , type.FullName
-                    , ex);
-            }            
 
-            return ret;
+            var startingDepth = Count(Path.DirectorySeparatorChar, localPath);
+
+            var files = Directory.GetFiles(localPath, "*.dll", SearchOption.AllDirectories).ToList();
+            files.AddRange(Directory.GetFiles(localPath, "*.exe", SearchOption.AllDirectories));
+
+            return files
+                .Where(d => Count(Path.DirectorySeparatorChar, Path.GetDirectoryName(d)) <= startingDepth + directoryDepth)
+                .ToList();
         }
 
-
         /// <summary>
-        /// 
+        /// Instantiates a <see cref="Module"/> matching <paramref name="module"/> from the specified <see cref="AssemblyLoader"/>.
         /// </summary>
+        /// <param name="module">The <see cref="Type"/> of the module to instantiate.</param>
+        /// <param name="loader">The <see cref="AssemblyLoader"/> containing the module assembly.</param>
+        /// <returns>The instantiated <see cref="Module"/>, or <see langword="null"/> if not found.</returns>
         public static Module InstantiateModule(Type module, AssemblyLoader loader)
         {
+            if (module == null)
+            {
+                throw new ArgumentNullException(nameof(module));
+            }
+
+            return InstantiateModule(module.FullName, loader, out _);
+        }
+
+        /// <summary>
+        /// Instantiates a <see cref="Module"/> identified by its full type name from the specified <see cref="AssemblyLoader"/>.
+        /// </summary>
+        /// <param name="moduleTypeFullName">The full name (<see cref="Type.FullName"/>) of the module type to instantiate.</param>
+        /// <param name="loader">The <see cref="AssemblyLoader"/> containing the module assembly.</param>
+        /// <param name="resolvedType">When this method returns, contains the resolved concrete <see cref="Type"/> from <paramref name="loader"/>.</param>
+        /// <returns>The instantiated <see cref="Module"/>, or <see langword="null"/> if not found.</returns>
+        public static Module InstantiateModule(string moduleTypeFullName, AssemblyLoader loader, out Type resolvedType)
+        {
+            resolvedType = null;
+
+            if (string.IsNullOrWhiteSpace(moduleTypeFullName))
+            {
+                throw new ArgumentException("Module type full name cannot be null or empty.", nameof(moduleTypeFullName));
+            }
+
+            if (loader == null)
+            {
+                throw new ArgumentNullException(nameof(loader));
+            }
+
             try
             {
-                var type = typeof(Module);
+                var baseModuleType = typeof(Module);
                 loader.Load();
 
                 foreach (Type t in loader.GetTypes())
                 {
-                    if ((type == t || type.IsAssignableFrom(t)) && !t.IsAbstract && !t.IsInterface)
+                    if ((baseModuleType == t || baseModuleType.IsAssignableFrom(t)) && !t.IsAbstract && !t.IsInterface)
                     {
-                        if (t == module)
+                        if (string.Equals(t.FullName, moduleTypeFullName, StringComparison.Ordinal))
                         {
-                            var result = Activator.CreateInstance(t) as Module;
-                            if (result != null)
+                            if (Activator.CreateInstance(t) is Module result)
                             {
+                                resolvedType = t;
                                 return result;
                             }
                         }
@@ -204,60 +372,49 @@ namespace NetModules.Classes
             }
             catch (Exception ex)
             {
-                throw new Exception(Constants._ModuleInstantiateError
-                    , ex);
+                throw new Exception(Constants._ModuleInstantiateError, ex);
             }
-            
+
             return null;
         }
 
-
         /// <summary>
-        /// 
+        /// Instantiates an <see cref="IEvent"/> from its concrete <see cref="Type"/>.
         /// </summary>
+        /// <param name="t">The concrete <see cref="Type"/> implementing <see cref="IEvent{I, O}"/>.</param>
+        /// <returns>A newly instantiated <see cref="IEvent"/>, or <see langword="null"/> if instantiation produced a non-event object.</returns>
         public static IEvent InstantiateEvent(Type t)
         {
+            if (t == null)
+            {
+                throw new ArgumentNullException(nameof(t));
+            }
+
             try
             {
-                AssemblyLoader loader = new AssemblyLoader(new Uri(t.Assembly.Location));
-                var loaded = loader.GetTypes();
-
-                if (loaded.Length > 0)
+                if (!t.GetInterfaces().Any(i => i.IsGenericType && i.GetGenericTypeDefinition() == typeof(IEvent<,>)))
                 {
-                    t = loaded.First(l => l.FullName.Equals(t.FullName));
+                    throw new Exception(Constants._TypeManagerNoEventInputOutput);
                 }
 
                 if (Activator.CreateInstance(t) is IEvent result)
                 {
-                    if (!t.GetInterfaces().Any(i => i.IsGenericType && i.GetGenericTypeDefinition() == typeof(IEvent<,>)))
-                    {
-                        throw new Exception(
-                            Constants._TypeManagerNoEventInputOutput
-                        );
-                    }
-
                     return result;
                 }
             }
             catch (Exception ex)
             {
-                throw new Exception(
-                    Constants._TypeManagerNoEventConstructor
-                    , ex);
+                throw new Exception(Constants._TypeManagerNoEventConstructor, ex);
             }
 
             return null;
         }
 
-
         /// <summary>
-        /// A simple method for counting instances of the same character within a string.
-        /// This is used to discover and control the directory depth of a module or event in the FindModules, FindEvents and
-        /// DllTypeSearch methods above.
+        /// Counts occurrences of <paramref name="needle"/> in <paramref name="haystack"/> to evaluate directory depth.
         /// </summary>
         private static int Count(char needle, string haystack)
         {
-            // If the string is empty there are certainly no instances of needle...
             if (string.IsNullOrEmpty(haystack))
             {
                 return 0;

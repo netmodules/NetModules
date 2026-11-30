@@ -1,7 +1,7 @@
-﻿/*
+/*
     The MIT License (MIT)
 
-    Copyright (c) 2025 John Earnshaw, NetModules Foundation.
+    Copyright (c) 2026 John Earnshaw, NetModules Ltd.
     Repository Url: https://github.com/netmodules/netmodules/
 
     Permission is hereby granted, free of charge, to any person obtaining a copy
@@ -122,8 +122,9 @@ namespace NetModules
 
 
         /// <summary>
-        /// 
+        /// Returns a formatted summary string containing the module's name, version, load order, and handle priority.
         /// </summary>
+        /// <returns>A formatted string describing this <see cref="ModuleAttribute"/>.</returns>
         public override string ToString()
         {
             return Name

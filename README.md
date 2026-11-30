@@ -1,142 +1,261 @@
-# NetModules: A Scalable, Abstract, Event-Driven Modular Architecture
+<div align="center">
 
-NetModules is an abstract open-source architecture designed for constructing scalable, event-driven modular systems. Initially conceived as a basic demonstration of the Managed Extensibility Framework (MEF), it has since evolved beyond MEF to provide a robust and flexible architecture for developing cross-platform, plugin-based applications.
+<img src="assets/netmodules-banner.png" alt="NetModules — Modular, Event-Driven Building Blocks for .NET" width="100%" />
 
-## Why NetModules?
+# NetModules
 
-Modern applications demand adaptability and modularity, and NetModules delivers precisely that by enforcing a strict event-handling paradigm. It allows developers to design highly scalable systems where:
+### Snap-Together, Event-Driven Building Blocks for Modular .NET Applications
 
-- An **Event** strictly adheres to a predefined interface.
-- A **Module** declares the capability to handle specific Event types.
-- A **ModuleHost** serves as intermediary, ensuring efficient communication and delegation of event-handling responsibilities.
+[![NuGet Version](https://img.shields.io/nuget/v/NetModules.svg?style=flat-square&logo=nuget&color=004880)](https://www.nuget.org/packages/NetModules)
+[![NuGet Downloads](https://img.shields.io/nuget/dt/NetModules.svg?style=flat-square&logo=nuget&color=0078D4)](https://www.nuget.org/packages/NetModules)
+[![Target Frameworks](https://img.shields.io/badge/.NET-6.0%20%7C%208.0%20%7C%2010.0-512BD4?style=flat-square&logo=dotnet)](https://dotnet.microsoft.com/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg?style=flat-square)](https://github.com/netmodules/NetModules)
 
-### Deferred Responsibility & Scalability
+**Build applications like Lego bricks.**  
+Snap independent **Modules** together around strongly typed **Events**, route requests through a central **ModuleHost**, and hot-unload or live-update plugins at runtime-without tight coupling or file locks.
 
-This architecture simplifies application scaling and future-proofing, where modifications only require changes within the event-handling modules rather than a complete system overhaul.
+[Quick Start](#-quick-start) • [Architecture](#-how-netmodules-works) • [Live Unloading](#-hot-unloading--live-updates) • [Full Documentation](DOCUMENTATION.md) • [Examples](#-included-examples)
 
-#### Example: Logging System Upgrade
+</div>
 
-Imagine your application currently logs data to a local file system. To migrate to an external logging service, instead of modifying every Module that logs data, you simply build or update a dedicated logging **Module**. Existing modules continue raising logging events as usual, unaware of the underlying change.
+---
 
-This follows the principle of **deferred responsibility**. A Module raises an Event requesting data or a function call, but it does not need to handle the request itself or understand how it is processed. Instead, another Module, designed to handle that Event type, receives and processes the request, ensuring flexibility and separation of concerns.
+## 🧩 What Is NetModules?
 
-#### Example: Data Requests Between Modules
+**NetModules** is an open-source, cross-platform **.NET** framework for constructing scalable, event-driven, plugin-based applications using a **deferred-responsibility** architecture.
 
-A Module may trigger an Event requesting certain data. This Module does **not** need to know where the data comes from or how it is processed, its only concern is receiving the required response. Another Module is responsible for handling the request and determining how and where the data is fetched or computed.
+Think of your application as a set of **interlocking Lego bricks**:
 
-## Key Features
+- Every **Module** is a self-contained brick with a single responsibility (logging, storage, authentication, AI chat, payments, UI, live updating, etc.).
+- Modules **never call each other directly**. Instead, when the core application-or any Module-needs data or wants work performed, it creates a strongly typed **Event** (with `Input` parameters) and dispatches it to the **ModuleHost**.
+- The **ModuleHost** discovers which loaded **Module(s)** can handle that Event type, routes it through any pre-handlers, executes eligible handlers in priority order until the Event is marked `Handled`, populates the Event's `Output`, and runs any post-handlers.
 
-- **Abstract Event Handling**: Events conform to an interface, ensuring consistency and interoperability.
-- **Modular Design**: Modules register their event-handling capabilities dynamically.
-- **Scalability & Future Development**: Easily replace or modify event-handling modules without affecting the broader system.
-- **Cross-Platform Compatibility**: Designed to function across any .NET-supported platform.
+### Why Deferred Responsibility?
 
-## Getting Started
+Imagine your application currently logs to the console or a local file. Six months later, you decide to stream logs to Elasticsearch, Datadog, or a database.
 
-### Installation
+With NetModules, **you don't touch a single existing Module**. Every Module keeps raising `LoggingEvent` (or calling `Log(...)`). You simply drop in a new logging Module DLL-or swap out the old one live-and the entire application immediately gains the new capability.
 
-To use NetModules in your project, simply add the library via NuGet Package Manager:
-```bash
-Install-Package NetModules
-````
-
-### Quick Examples
-
-Here's a basic demonstration of how to use NetModules:
-
-### Declaring an Event
-This example demonstrates an event class inheriting from the Event<I, O> structure.
-```csharp
-public class ExampleEventInput : IEventInput {}
-
-public class ExampleEventOutput : IEventOutput {}
-
-public class ExampleEvent : Event<ExampleEventInput, ExampleEventOutput>
-{
-    /// <summary>
-    /// Your event name should be as unique as possible, as this can be used to identify and instantiate events via ModuleHost where required.
-    /// Think of how Android Package naming works. E.g. "com.yourdomain.yourpackagename"
-    /// </summary>
-    public override EventName Name { get; } = "NetModules.GitHub.ExampleEvent";
-}
+```mermaid
+flowchart LR
+    App["Core App / Requesting Module"] -->|"1. Raise Event&lt;Input, Output&gt;"| Host["ModuleHost"]
+    Host -->|"2. OnBeforeHandle"| Pre["Pre-Handlers"]
+    Pre -->|"3. Priority-Ordered Dispatch"| M1["Module A\n(CanHandle = true)"]
+    M1 -->|"If !Handled"| M2["Module B\n(CanHandle = true)"]
+    M1 -->|"If Handled = true"| Post["Post-Handlers"]
+    M2 -->|"4. OnHandled"| Post
+    Post -->|"5. Return Event with Output"| App
 ```
 
-### Handling an Event with a Module
-A basic example module that handles the above Event.
+---
+
+## ✨ Key Features
+
+- **🧱 True Lego-Style Modularity** - Decouple contracts (`Event` assemblies) from implementations (`Module` assemblies) so features can be added, swapped, reordered, or removed without recompiling the core app.
+- **📨 Strongly Typed Request/Response Events** - `Event<TInput, TOutput>` carries structured inputs, outputs, and extensible metadata (`Meta`) between completely isolated modules.
+- **🎯 Priority, Broadcast & Strict Routing** - Control load order (`LoadFirst`, `LoadPriority`), execution order (`HandlePriority`), broadcast events (`UnhandledEvent<I, O>`), cancellable work (`CancellableEvent<I, O>`), sensitive-data redaction (`ISensitiveEvent`), and strict handler allow-lists (`[EventHandler]`).
+- **🔍 Pre- & Post-Handling Hooks** - Intercept, enrich, audit, or time any event before and after dispatch with `IEventPreHandler<T>` and `IEventPostHandler<T>`.
+- **♻️ Collectible Assembly Unloading & Zero File Locks** - External Module and Event assemblies are loaded into collectible `AssemblyLoadContext`s from memory streams so Windows/Linux file handles are **never locked**-enabling a **live updater Module** inside the running app to unload, overwrite, and reload DLLs at runtime.
+- **🔌 Built-In & Custom Dependency Resolution** - Automatically resolves `.deps.json` dependencies, shared host contracts, and shared collectible Event assemblies-with explicit callback hooks (`ModuleHost.SetDependencyResolver` / `AssemblyLoader.SetDependencyResolver`) when you need custom resolution.
+- **🌐 Cross-Platform .NET** - Multi-targeted for **.NET 6.0**, **.NET 8.0**, and **.NET 10.0** on Windows, Linux, and macOS.
+
+---
+
+## 📦 Installation
+
+NetModules is available on [NuGet](https://www.nuget.org/packages/NetModules).
+
+**Using the .NET CLI:**
+```bash
+dotnet add package NetModules
+```
+
+**Using the Visual Studio Package Manager Console:**
+```powershell
+Install-Package NetModules
+```
+
+---
+
+## 🚀 Quick Start
+
+> **Best Practice:** Place your **Events** in a lightweight class library (e.g., `MyApp.Weather.Events.dll`) separate from your **Modules** (`MyApp.Weather.Module.dll`). That way, any Module can raise a `WeatherEvent` without taking a dependency on the Module that implements it!
+
+### 1. Declare an Event (Contract Brick)
+
 ```csharp
-using NetModules.Events;
+using NetModules;
 using NetModules.Interfaces;
 
-
-[Module(Description = "A basic module for demonstration purposes.")]
-public class ExampleModule : Module
+public struct WeatherEventInput : IEventInput
 {
-	public override bool CanHandle(IEvent e)
-	{
-		return e is ExampleEvent;
-	}
+    public string City { get; set; }
+}
 
-	public override void Handle(IEvent e)
-	{
-		if (e is ExampleEvent example)
-		{
-			// Do something with the your custom event Input and set any custom event Output where required.
-			example.Handled = true;
-		}
-	}
+public struct WeatherEventOutput : IEventOutput
+{
+    public double TemperatureCelsius { get; set; }
+    public string Summary { get; set; }
+}
+
+public class WeatherEvent : Event<WeatherEventInput, WeatherEventOutput>
+{
+    // Use a globally unique reverse-DNS / namespace-style event name.
+    public override EventName Name { get; } = "MyApp.Weather.WeatherEvent";
 }
 ```
 
-### Creating and Loading a Module Host
-A ModuleHost is required to manage and dispatch events to loaded modules.
+### 2. Implement a Module (Behavior Brick)
+
+```csharp
+using NetModules;
+using NetModules.Interfaces;
+
+[Module(
+    Description = "Provides current weather data for requested cities.",
+    HandlePriority = 0,
+    LoadPriority = 0)]
+public class WeatherModule : Module
+{
+    public override bool CanHandle(IEvent e) => e is WeatherEvent;
+
+    public override void Handle(IEvent e)
+    {
+        if (e is WeatherEvent weather)
+        {
+            // Fetch or compute data using weather.Input
+            weather.Output = new WeatherEventOutput
+            {
+                TemperatureCelsius = 19.5,
+                Summary = $"Partly cloudy in {weather.Input.City}"
+            };
+
+            // Mark Handled = true to stop propagation to lower-priority handlers
+            weather.Handled = true;
+        }
+    }
+}
+```
+
+### 3. Boot a `ModuleHost` and Dispatch Events
+
 ```csharp
 using NetModules;
 
-class BasicModuleHost : ModuleHost
+public class AppModuleHost : ModuleHost
 {
+    public AppModuleHost(string[] args = null) : base(args) { }
 }
 
-// Create a new module host
-ModuleHost host = new BasicModuleHost();
+// 1. Initialize host (automatically discovers Event and Module assemblies)
+using var host = new AppModuleHost(args);
 
-// Load available modules
+// 2. Load discovered modules in priority order
 host.Modules.LoadModules();
-```
 
-### Dispatching an Event
-Once the ModuleHost has been initialized, events can be dispatched for handling.
-```csharp
-using NetModules;
-
-// Create a new chat event
-var exampleEvent = new ExampleEvent
+// 3. Dispatch an event with TryHandle (or Handle / HandleAsync)
+var request = new WeatherEvent
 {
-    Input = new ExampleEventInput()
+    Input = new WeatherEventInput { City = "London" }
 };
 
-host.Handle(exampleEvent);
+if (host.TryHandle(request, out var result))
+{
+    Console.WriteLine($"{result.Output.Summary} ({result.Output.TemperatureCelsius}°C)");
+}
 ```
-Every Module that is loaded into a loaded a ModuleHost has access to the ModuleHost via the `this.Host` property. This means that any Module can dispatch any Event through `this.Host.Handle` and the event will be sent to another handling Module for processing.
 
-### Additional Examples & Advanced Usage
-Explore the [NetModules.ChatModule](https://github.com/netmodules/netmodules/tree/master/NetModules.ChatBot), which showcases the framework's modular approach through a chatbot implementation. The example demonstrates Event handling using the [NetModules.ChatModule.Events.ChatModuleEvent](https://github.com/netmodules/netmodules/tree/master/NetModules.ChatBot.Events) and the [IEvent](https://github.com/netmodules/netmodules/blob/master/netmodules/Interfaces/IEvent.cs) interface.
+Inside any loaded `Module`, `this.Host` gives direct access to the hosting `IModuleHost`-so Modules can seamlessly raise Events to collaborate with any other loaded Module without knowing which Module will fulfill the request.
 
-There are other examples in the repository, including a simple Console logging Module [(BasicConsoleLoggingModule)](https://github.com/netmodules/netmodules/blob/main/NetModules.BasicConsoleLogging/BasicConsoleLoggingModule.cs) that handles the internal [LoggingEvent](https://github.com/netmodules/netmodules/blob/main/NetModules/Events/LoggingEvent.cs) and outputs to Console, and a basic Module that demonstrates how to work with the [CancellableEvent](https://github.com/netmodules/netmodules/blob/main/NetModules/CancellableEvent.cs).
+---
 
-For more detailed guidance and examples, visit our [repository wiki](https://github.com/netmodules/netmodules/wiki) or our [website](https://netmodules.net/) (coming soon).
+## ♻️ Hot Unloading & Live Updates
 
-Full documentation coming soon!
+NetModules uses `CollectibleAssemblyLoadContext` and `AssemblyLoader` to load external Module and Event DLLs into memory streams (`LoadFromStream`)-meaning **no OS file lock is held on `.dll` or `.pdb` files**, and assemblies can be cleanly unloaded from memory so a live updater Module can replace them in place:
 
+```csharp
+// 1. Unload a module (invokes OnUnloading/OnUnloaded and unloads its collectible ALC)
+host.Modules.UnloadModule("MyApp.Weather.WeatherModule");
 
-## Contributing
+// 2. Optional: if updating Event contracts too, unload dependent modules first, then:
+// host.Events.UnloadEvents();
 
-We welcome contributions! To get involved:
-1. Fork [NetModules](https://github.com/netmodules/NetModules), make improvements, and submit a pull request.
-2. Code will be reviewed upon submission.
-3. Join discussions via the [issues board](https://github.com/netmodules/netmodules/issues).
+// 3. Overwrite MyApp.Weather.Module.dll (and/or Events DLL) on disk - no file lock!
+File.Copy(downloadedUpdatePath, targetDllPath, overwrite: true);
 
-## License
+// 4. Reload updated Events (if unloaded) and Module
+// host.Events.ImportEvents();
+host.Modules.LoadModule("MyApp.Weather.WeatherModule");
+```
 
-NetModules is licensed under the [MIT License](https://tldrlegal.com/license/mit-license), allowing unrestricted use, modification, and distribution. If you use NetModules in your own project, we’d love to hear about your experience, and possibly feature you on our website!
+### Shadow-Loading Dependency Resolution Hookup
 
-[NetModules Foundation](https://netmodules.net/)
+`ModuleHost` automatically applies shadow-loading managed and unmanaged dependency resolvers via `ConfigureDependencyResolvers()` (`SetDependencyResolver` / `SetUnmanagedDependencyResolver`), reading DLLs via `FileStream`, closing file handles immediately, and retaining original file paths on disk so Windows never locks module, event, or native DLLs.
+
+You can also hook `AppDomain` resolution callbacks or register custom overrides:
+
+```csharp
+// Wire AppDomain AssemblyResolve and TypeResolve into NetModules' shadow-loading resolvers
+AppDomain.CurrentDomain.AssemblyResolve += ModuleHost.ResolveAssembly;
+AppDomain.CurrentDomain.TypeResolve += ModuleHost.ResolveType;
+
+// Or override the global managed dependency resolver callback
+ModuleHost.SetDependencyResolver((context, assemblyName) =>
+{
+    var customPath = Path.Combine(customLibFolder, $"{assemblyName.Name}.dll");
+    if (File.Exists(customPath) && context is CollectibleAssemblyLoadContext collectible)
+    {
+        return collectible.LoadFromAssemblyPathWithoutLock(customPath);
+    }
+
+    return null; // Fall back to NetModules' built-in resolution
+});
+```
+
+See the [Full Documentation](DOCUMENTATION.md#7-collectible-assembly-unloading-live-updates--dependency-resolution) for complete details on GC collection, native DLL hooks, and live-updater best practices.
+
+---
+
+## 📂 Included Examples
+
+This repository ships with runnable examples demonstrating core NetModules patterns:
+
+| Project | Description |
+| :--- | :--- |
+| **[NetModules](NetModules/)** | The core NetModules framework class library (`net6.0;net8.0;net10.0`). |
+| **[NetModules.ChatBot.Events](NetModules.ChatBot.Events/)** | Standalone Event contract library (`ChatModuleEvent`, `ChatModuleEventInput`, `ChatModuleEventOutput`). |
+| **[NetModules.ChatBot](NetModules.ChatBot/)** | Example chatbot Module demonstrating `[Module]`, `AutoLoad = false`, `LoadFirst`, and `IEventPreHandler`/`IEventPostHandler`. |
+| **[NetModules.BasicConsoleLogging](NetModules.BasicConsoleLogging/)** | Example Module handling the built-in broadcast `LoggingEvent` with color-coded console output. |
+| **[NetModules.TestApplication](NetModules.TestApplication/)** | Interactive console app hosting the chatbot & logger, with commands (`unload modules`, `load modules`, `gc.collect()`). |
+| **[NetModules.TestCancellableEvent](NetModules.TestCancellableEvent/)** | Demonstrates `CancellableEvent<I, O>`, `[EventHandler]` strict routing, `TryHandle<E>`, and `CancellationToken` handling. |
+
+---
+
+## 📖 Documentation
+
+Read the complete developer guide and architecture reference in **[DOCUMENTATION.md](DOCUMENTATION.md)**, covering:
+
+- Architectural Principles & Nested `ModuleHost`s
+- Events (`Event<I, O>`, `CancellableEvent<I, O>`, `UnhandledEvent<I, O>`, `ISensitiveEvent`, Metadata)
+- Modules, Attributes, Priorities & Lifecycle Callbacks
+- Pre-Handlers, Post-Handlers & Strict Event Routing
+- Built-In Events (`LoggingEvent` & `GetSettingEvent`)
+- Collectible Assembly Unloading, Live Updater Architecture & Dependency Callbacks
+
+---
+
+## 🤝 Contributing
+
+Contributions, bug reports, and feature ideas are welcome!
+
+1. Fork [netmodules/NetModules](https://github.com/netmodules/NetModules).
+2. Create a feature branch and make your improvements.
+3. Ensure the solution builds cleanly with full XML documentation.
+4. Open a pull request or start a discussion on the [GitHub Issues](https://github.com/netmodules/NetModules/issues) board.
+
+---
+
+## 📄 License
+
+NetModules is open-source software licensed under the **MIT License**.  
+Copyright © 2026 John Earnshaw, **[NetModules Ltd](https://netmodules.net/)**.

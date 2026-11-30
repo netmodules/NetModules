@@ -1,7 +1,7 @@
-﻿/*
+/*
     The MIT License (MIT)
 
-    Copyright (c) 2025 John Earnshaw, NetModules Foundation.
+    Copyright (c) 2026 John Earnshaw, NetModules Ltd.
     Repository Url: https://github.com/netmodules/netmodules/
 
     Permission is hereby granted, free of charge, to any person obtaining a copy
@@ -40,10 +40,10 @@ namespace NetModules.Interfaces
         CancellationToken CancellationToken { get;}
 
         /// <summary>
-        /// Allows you to set a <see cref="System.Threading.CancellationToken"/> to be monitored for cancellation notification requests.
-        /// Keep in mind that a CancellationToken is entirely cooperative and if not monitored for cancellation within a method will do
-        /// nothing.
+        /// Sets the <see cref="System.Threading.CancellationToken"/> to be monitored for cancellation notification requests.
+        /// Cancellation is cooperative; handlers must periodically inspect <see cref="CancellationToken"/>.
         /// </summary>
+        /// <param name="cancellationToken">The cancellation token to associate with this event.</param>
         void SetCancelToken(CancellationToken cancellationToken);
     }
 }

@@ -1,14 +1,33 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+/*
+    The MIT License (MIT)
+
+    Copyright (c) 2026 John Earnshaw, NetModules Ltd.
+    Repository Url: https://github.com/netmodules/netmodules/
+
+    Permission is hereby granted, free of charge, to any person obtaining a copy
+    of this software and associated documentation files (the "Software"), to deal
+    in the Software without restriction, including without limitation the rights
+    to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+    copies of the Software, and to permit persons to whom the Software is
+    furnished to do so, subject to the following conditions:
+
+    The above copyright notice and this permission notice shall be included in
+    all copies or substantial portions of the Software.
+
+    THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+    IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+    FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+    AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+    LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+    OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+    THE SOFTWARE.
+ */
 
 namespace NetModules.Interfaces
 {
     /// <summary>
-    /// An empty interface that is inherited by UnhandledEvent. This helps with checking that a type implementing
-    /// <see cref="IEvent"/> can/should be handled in the event that it is not marked as handled. <see cref="IEvent.Handled"/>
+    /// Marker interface implemented by <see cref="UnhandledEvent{I, O}"/> to indicate that the event is intentionally
+    /// never marked as <see cref="IEvent.Handled"/> so it broadcasts to all eligible handlers.
     /// </summary>
     public interface IUnhandledEvent
     {

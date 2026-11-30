@@ -1,7 +1,7 @@
-﻿/*
+/*
     The MIT License (MIT)
 
-    Copyright (c) 2025 John Earnshaw, NetModules Foundation.
+    Copyright (c) 2026 John Earnshaw, NetModules Ltd.
     Repository Url: https://github.com/netmodules/netmodules/
 
     Permission is hereby granted, free of charge, to any person obtaining a copy
@@ -26,28 +26,24 @@
 namespace NetModules.Interfaces
 {
     /// <summary>
-    /// An interface that allows you to inspect an instance of IEvent before it starts processing.
+    /// Allows a module to inspect or modify an <see cref="IEvent"/> of type <typeparamref name="T"/> before it is dispatched to handlers.
     /// </summary>
+    /// <typeparam name="T">The <see cref="IEvent"/> type (or base type/interface) to monitor before handling.</typeparam>
     public interface IEventPreHandler<T> : IEventPreHandler
         where T : IEvent
     {
-        ///// <summary>
-        ///// This should be invoked by IModuleHost before its implementing IEventHandler handles an IEvent.
-        ///// </summary>
-        ///// <param name="e"></param>
-        //void OnBeforeHandle(T e);
     }
 
     /// <summary>
-    /// This interface should be used with a generic type argument that tells the module system what type of event you wish to monitor
-    /// for pre-handle. Implementing this interface will not function correctly without a generic identifier.
+    /// Non-generic base interface for event pre-handlers. Always implement the generic <see cref="IEventPreHandler{T}"/>
+    /// interface so <see cref="IModuleHost"/> knows which event types to route to <see cref="OnBeforeHandle(IEvent)"/>.
     /// </summary>
     public interface IEventPreHandler
     {
         /// <summary>
-        /// This should be invoked by IModuleHost before its implementing IEventHandler handles an IEvent.
+        /// Invoked by <see cref="IModuleHost"/> before an <see cref="IEvent"/> is dispatched to module handlers.
         /// </summary>
-        /// <param name="e"></param>
+        /// <param name="e">The <see cref="IEvent"/> instance about to be handled.</param>
         void OnBeforeHandle(IEvent e);
     }
 }

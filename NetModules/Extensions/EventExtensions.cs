@@ -1,7 +1,7 @@
-﻿/*
+/*
     The MIT License (MIT)
 
-    Copyright (c) 2025 John Earnshaw, NetModules Foundation.
+    Copyright (c) 2026 John Earnshaw, NetModules Ltd.
     Repository Url: https://github.com/netmodules/netmodules/
 
     Permission is hereby granted, free of charge, to any person obtaining a copy
@@ -82,11 +82,12 @@ namespace NetModules
 
 
         /// <summary>
-        /// Gets a meta value on an event.
+        /// Gets a metadata value from an <see cref="IEvent"/>.
         /// </summary>
-        /// <param name="this">The <see cref="IEvent"/> to select a metadata value from.</param>
+        /// <param name="this">The <see cref="IEvent"/> to read metadata from.</param>
         /// <param name="key">The key, identifier, or name of the metadata item.</param>
-        /// <param name="defaultValue">A value to return if the metadata key or value is not found.</param>
+        /// <param name="defaultValue">The value to return if the metadata key is not found.</param>
+        /// <returns>The metadata value if found; otherwise, <paramref name="defaultValue"/>.</returns>
         public static object GetMeta(this IEvent @this, string key, object defaultValue = null)
         {
             return GetMetaValue(@this, key, defaultValue);
@@ -94,11 +95,12 @@ namespace NetModules
 
 
         /// <summary>
-        /// Gets a meta value on an event.
+        /// Gets a metadata value from an <see cref="IEvent"/>.
         /// </summary>
-        /// <param name="this">The <see cref="IEvent"/> to select a metadata value from.</param>
+        /// <param name="this">The <see cref="IEvent"/> to read metadata from.</param>
         /// <param name="key">The key, identifier, or name of the metadata item.</param>
-        /// <param name="defaultValue">A value to return if the metadata key or value is not found.</param>
+        /// <param name="defaultValue">The value to return if the metadata key is not found.</param>
+        /// <returns>The metadata value if found; otherwise, <paramref name="defaultValue"/>.</returns>
         public static object GetMetaValue(this IEvent @this, string key, object defaultValue = null)
         {
             return GetMetaValue<object>(@this, key, defaultValue);
@@ -106,11 +108,13 @@ namespace NetModules
 
 
         /// <summary>
-        /// Gets a meta value on an event.
+        /// Gets a strongly typed metadata value from an <see cref="IEvent"/>, attempting invariant-culture conversion when necessary.
         /// </summary>
-        /// <param name="this">The <see cref="IEvent"/> to select a metadata value from.</param>
+        /// <typeparam name="T">The expected type of the metadata value.</typeparam>
+        /// <param name="this">The <see cref="IEvent"/> to read metadata from.</param>
         /// <param name="key">The key, identifier, or name of the metadata item.</param>
-        /// <param name="defaultValue">A value to return if the metadata key or value is not found.</param>
+        /// <param name="defaultValue">The value to return if the metadata key is not found or cannot be converted.</param>
+        /// <returns>The metadata value converted to <typeparamref name="T"/> if available; otherwise, <paramref name="defaultValue"/>.</returns>
         public static T GetMetaValue<T>(this IEvent @this, string key, T defaultValue = default(T))
         {
             object val;
@@ -141,11 +145,13 @@ namespace NetModules
 
 
         /// <summary>
-        /// Gets a meta value on an event.
+        /// Gets a strongly typed metadata value from an <see cref="IEvent"/>.
         /// </summary>
-        /// <param name="this">The <see cref="IEvent"/> to select a metadata value from.</param>
+        /// <typeparam name="T">The expected type of the metadata value.</typeparam>
+        /// <param name="this">The <see cref="IEvent"/> to read metadata from.</param>
         /// <param name="key">The key, identifier, or name of the metadata item.</param>
-        /// <param name="defaultValue">A value to return if the metadata key or value is not found.</param>
+        /// <param name="defaultValue">The value to return if the metadata key is not found or cannot be converted.</param>
+        /// <returns>The metadata value converted to <typeparamref name="T"/> if available; otherwise, <paramref name="defaultValue"/>.</returns>
         public static T GetMeta<T>(this IEvent @this, string key, T defaultValue = default(T))
         {
             return GetMetaValue(@this, key, defaultValue);
@@ -153,12 +159,14 @@ namespace NetModules
 
 
         /// <summary>
-        /// Gets a meta value on an event.
+        /// Gets a strongly typed metadata value from an <see cref="IEvent"/> using a custom <paramref name="parser"/> delegate.
         /// </summary>
-        /// <param name="this">The <see cref="IEvent"/> to select a metadata value from.</param>
+        /// <typeparam name="T">The expected type of the parsed metadata value.</typeparam>
+        /// <param name="this">The <see cref="IEvent"/> to read metadata from.</param>
         /// <param name="key">The key, identifier, or name of the metadata item.</param>
-        /// <param name="parser">Allows you to specify a parser for a matching metadata value to ensure the value is returned in the correct format.</param>
-        /// <param name="defaultValue">A value to return if the metadata key or value is not found.</param>
+        /// <param name="parser">A delegate that parses the stored metadata object into <typeparamref name="T"/>.</param>
+        /// <param name="defaultValue">The value to return if the metadata key is not found.</param>
+        /// <returns>The parsed metadata value if found; otherwise, <paramref name="defaultValue"/>.</returns>
         public static T GetMetaValue<T>(this IEvent @this, string key, Func<object, T> parser, T defaultValue = default(T))
         {
             object val;
@@ -173,12 +181,14 @@ namespace NetModules
 
 
         /// <summary>
-        /// Gets a meta value on an event.
+        /// Gets a strongly typed metadata value from an <see cref="IEvent"/> using a custom <paramref name="parser"/> delegate.
         /// </summary>
-        /// <param name="this">The <see cref="IEvent"/> to select a metadata value from.</param>
+        /// <typeparam name="T">The expected type of the parsed metadata value.</typeparam>
+        /// <param name="this">The <see cref="IEvent"/> to read metadata from.</param>
         /// <param name="key">The key, identifier, or name of the metadata item.</param>
-        /// <param name="parser">Allows you to specify a parser for a matching metadata value to ensure the value is returned in the correct format.</param>
-        /// <param name="defaultValue">A value to return if the metadata key or value is not found.</param>
+        /// <param name="parser">A delegate that parses the stored metadata object into <typeparamref name="T"/>.</param>
+        /// <param name="defaultValue">The value to return if the metadata key is not found.</param>
+        /// <returns>The parsed metadata value if found; otherwise, <paramref name="defaultValue"/>.</returns>
         public static T GetMeta<T>(this IEvent @this, string key, Func<object, T> parser, T defaultValue = default(T))
         {
             return GetMetaValue(@this, key, parser, defaultValue);
@@ -186,10 +196,11 @@ namespace NetModules
 
 
         /// <summary>
-        /// Check if a key exists in the meta data.
+        /// Checks whether a key exists in the event's metadata dictionary.
         /// </summary>
-        /// <param name="this">The <see cref="IEvent"/> to select a metadata value from.</param>
+        /// <param name="this">The <see cref="IEvent"/> to inspect.</param>
         /// <param name="key">The key, identifier, or name of the metadata item.</param>
+        /// <returns><see langword="true"/> if the key exists; otherwise, <see langword="false"/>.</returns>
         public static bool HasMeta(this IEvent @this, string key)
         {
             return @this.Meta != null && @this.Meta.ContainsKey(key);
@@ -197,10 +208,11 @@ namespace NetModules
 
 
         /// <summary>
-        /// Remove a key from meta data. returns true if a metadata item is removed, and false if not.
+        /// Removes a key from the event's metadata dictionary.
         /// </summary>
-        /// <param name="this">The <see cref="IEvent"/> to select a metadata value from.</param>
-        /// <param name="key">The key, identifier, or name of the metadata item.</param>
+        /// <param name="this">The <see cref="IEvent"/> to modify.</param>
+        /// <param name="key">The key, identifier, or name of the metadata item to remove.</param>
+        /// <returns><see langword="true"/> if the metadata item was found and removed; otherwise, <see langword="false"/>.</returns>
         public static bool DeleteMeta(this IEvent @this, string key)
         {
             if (@this.Meta != null && @this.Meta.ContainsKey(key))
@@ -214,10 +226,11 @@ namespace NetModules
 
 
         /// <summary>
-        /// Remove a key from meta data. returns true if a metadata item is removed, and false if not.
+        /// Removes a key from the event's metadata dictionary. Alias for <see cref="DeleteMeta(IEvent, string)"/>.
         /// </summary>
-        /// <param name="this">The <see cref="IEvent"/> to select a metadata value from.</param>
-        /// <param name="key">The key, identifier, or name of the metadata item.</param>
+        /// <param name="this">The <see cref="IEvent"/> to modify.</param>
+        /// <param name="key">The key, identifier, or name of the metadata item to remove.</param>
+        /// <returns><see langword="true"/> if the metadata item was found and removed; otherwise, <see langword="false"/>.</returns>
         public static bool RemoveMeta(this IEvent @this, string key)
         {
             return DeleteMeta(@this, key);
@@ -226,12 +239,12 @@ namespace NetModules
 
 
         /// <summary>
-        /// Sets a metadata key/value pair on an Event.
+        /// Sets a metadata key/value pair on an <see cref="IEvent"/>. Protected internal keys (<c>id</c> and <c>handlers</c>) are ignored.
         /// </summary>
         /// <param name="this">The <see cref="IEvent"/> to set a metadata value on.</param>
         /// <param name="key">The key, identifier, or name of the metadata item.</param>
-        /// <param name="value">The metadata value to set for the key or identifier, or metavalue name.</param>
-        /// <param name="forceOverwrite">If the metadata value already exists, this must be true if you wish to overwrite it.</param>
+        /// <param name="value">The metadata value to store.</param>
+        /// <param name="forceOverwrite">If <see langword="true"/>, overwrites an existing entry with the same key.</param>
         public static void SetMetaValue(this IEvent @this, string key, object value, bool forceOverwrite = false)
         {
             SetMetaValueInternal(@this, key, value, forceOverwrite, false);
@@ -239,12 +252,12 @@ namespace NetModules
 
 
         /// <summary>
-        /// Sets a metadata key/value pair on an Event.
+        /// Sets a metadata key/value pair on an <see cref="IEvent"/>. Alias for <see cref="SetMetaValue(IEvent, string, object, bool)"/>.
         /// </summary>
         /// <param name="this">The <see cref="IEvent"/> to set a metadata value on.</param>
         /// <param name="key">The key, identifier, or name of the metadata item.</param>
-        /// <param name="value">The metadata value to set for the key or identifier, or metavalue name.</param>
-        /// <param name="forceOverwrite">If the metadata value already exists, this must be true if you wish to overwrite it.</param>
+        /// <param name="value">The metadata value to store.</param>
+        /// <param name="forceOverwrite">If <see langword="true"/>, overwrites an existing entry with the same key.</param>
         public static void SetMeta(this IEvent @this, string key, object value, bool forceOverwrite = false)
         {
             SetMetaValue(@this, key, value, forceOverwrite);
@@ -252,12 +265,12 @@ namespace NetModules
 
 
         /// <summary>
-        /// Sets a metadata key/value pair on an Event.
+        /// Adds or sets a metadata key/value pair on an <see cref="IEvent"/>. Alias for <see cref="SetMetaValue(IEvent, string, object, bool)"/>.
         /// </summary>
         /// <param name="this">The <see cref="IEvent"/> to set a metadata value on.</param>
         /// <param name="key">The key, identifier, or name of the metadata item.</param>
-        /// <param name="value">The metadata value to set for the key or identifier, or metavalue name.</param>
-        /// <param name="forceOverwrite">If the metadata value already exists, this must be true if you wish to overwrite it.</param>
+        /// <param name="value">The metadata value to store.</param>
+        /// <param name="forceOverwrite">If <see langword="true"/>, overwrites an existing entry with the same key.</param>
         public static void AddMeta(this IEvent @this, string key, object value, bool forceOverwrite = false)
         {
             SetMetaValue(@this, key, value, forceOverwrite);
@@ -265,11 +278,12 @@ namespace NetModules
 
 
         /// <summary>
-        /// Sets a metadata key/value pair on an <see cref="IEvent"/> and returns the <see cref="IEvent"/> for processing.
+        /// Fluently sets a metadata key/value pair on an <see cref="IEvent"/> (overwriting if present) and returns the event.
         /// </summary>
         /// <param name="this">The <see cref="IEvent"/> to set a metadata value on.</param>
         /// <param name="key">The key, identifier, or name of the metadata item.</param>
-        /// <param name="value">The metadata value to set for the key or identifier, or metavalue name.</param>
+        /// <param name="value">The metadata value to store.</param>
+        /// <returns>The same <see cref="IEvent"/> instance for fluent chaining.</returns>
         public static IEvent WithMeta(this IEvent @this, string key, object value)
         {
             SetMetaValue(@this, key, value, true);
@@ -278,10 +292,11 @@ namespace NetModules
 
 
         /// <summary>
-        /// Sets a metadata key/value pair on an <see cref="IEvent"/> and returns the <see cref="IEvent"/> for processing.
+        /// Fluently sets multiple metadata key/value pairs on an <see cref="IEvent"/> and returns the event.
         /// </summary>
-        /// <param name="this">The <see cref="IEvent"/> to set a metadata value on.</param>
-        /// <param name="values">The metadata values to set for the keys or identifiers, or metavalue names.</param>
+        /// <param name="this">The <see cref="IEvent"/> to set metadata values on.</param>
+        /// <param name="values">A dictionary of metadata key/value pairs to assign.</param>
+        /// <returns>The same <see cref="IEvent"/> instance for fluent chaining.</returns>
         public static IEvent WithMeta(this IEvent @this, Dictionary<string, object> values)
         {
             if (values == null || values.Count == 0)
@@ -294,10 +309,11 @@ namespace NetModules
 
 
         /// <summary>
-        /// Sets a metadata key/value pair on an <see cref="IEvent"/> and returns the <see cref="IEvent"/> for processing.
+        /// Fluently sets one or more metadata key/value pairs on an <see cref="IEvent"/> and returns the event.
         /// </summary>
-        /// <param name="this">The <see cref="IEvent"/> to set a metadata value on.</param>
-        /// <param name="values">The metadata values to set for the keys or identifiers, or metavalue names.</param>
+        /// <param name="this">The <see cref="IEvent"/> to set metadata values on.</param>
+        /// <param name="values">One or more metadata key/value pairs to assign.</param>
+        /// <returns>The same <see cref="IEvent"/> instance for fluent chaining.</returns>
         public static IEvent WithMeta(this IEvent @this, params KeyValuePair<string, object>[] values)
         {
             if (values == null || values.Length == 0)

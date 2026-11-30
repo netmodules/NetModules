@@ -1,7 +1,7 @@
-﻿/*
+/*
     The MIT License (MIT)
 
-    Copyright (c) 2025 John Earnshaw, NetModules Foundation.
+    Copyright (c) 2026 John Earnshaw, NetModules Ltd.
     Repository Url: https://github.com/netmodules/netmodules/
 
     Permission is hereby granted, free of charge, to any person obtaining a copy
@@ -49,8 +49,8 @@ namespace NetModules.Interfaces
 
 
         /// <summary>
-        /// The IModuleCollection keeps track of all imported/loaded instances of IModule and exposes methods to manipulate instances of
-        /// IModule via the current IModuleHost.
+        /// The <see cref="IEventCollection"/> keeps track of all discovered <see cref="IEvent"/> types and exposes methods
+        /// to instantiate, import, unload, and reload event assemblies via the current <see cref="IModuleHost"/>.
         /// </summary>
         IEventCollection Events { get; }
 

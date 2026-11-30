@@ -1,7 +1,7 @@
-﻿/*
+/*
     The MIT License (MIT)
 
-    Copyright (c) 2025 John Earnshaw, NetModules Foundation.
+    Copyright (c) 2026 John Earnshaw, NetModules Ltd.
     Repository Url: https://github.com/netmodules/netmodules/
 
     Permission is hereby granted, free of charge, to any person obtaining a copy
@@ -29,89 +29,98 @@ using System.Collections.Generic;
 namespace NetModules.Interfaces
 {
     /// <summary>
-    /// 
+    /// Defines a collection that discovers, loads, unloads, reloads, and queries <see cref="IModule"/> instances
+    /// hosted by an <see cref="IModuleHost"/>.
     /// </summary>
     public interface IModuleCollection
     {
         /// <summary>
-        /// This should return a list containing the ModuleName for all known modules whether they are loaded or not.
+        /// Returns a list containing the <see cref="ModuleName"/> of all discovered modules whether loaded or not.
         /// </summary>
+        /// <returns>A list of discovered <see cref="ModuleName"/> identifiers.</returns>
         IList<ModuleName> GetModuleNames();
 
 
         /// <summary>
-        /// This should return a list of loaded modules. Other modules can check this list for modules that they may depend on. If an IEvent is passed
-        /// to this method, a list containing only loaded modules that are able to handle the event type should be returned.
+        /// Returns a list of currently loaded modules. If <paramref name="event"/> is provided,
+        /// only loaded modules capable of handling that <see cref="IEvent"/> are returned.
         /// </summary>
+        /// <param name="event">An optional <see cref="IEvent"/> to filter matching handlers.</param>
+        /// <returns>A list of matching loaded <see cref="IModule"/> instances.</returns>
         IList<IModule> GetLoadedModules(IEvent @event = null);
 
 
         /// <summary>
-        /// This method should tell the IModuleHost instance to import modules. Modules are imported from the ModuleHost working directory.
+        /// Discovers and imports modules from the <see cref="IModuleHost.WorkingDirectory"/>.
         /// </summary>
         void ImportModules();
 
 
         /// <summary>
-        /// Load a specific module by its ModuleName.
+        /// Loads a specific module by its <see cref="ModuleName"/>.
         /// </summary>
-        /// <param name="module"></param>
+        /// <param name="module">The <see cref="ModuleName"/> of the module to load.</param>
         void LoadModule(ModuleName module);
 
         /// <summary>
-        /// This should invoke the OnLoad() method on each imported module followed the OnLoaded() method on each module. This allows for things like module
-        /// dependency checking, initialization, threaded loops etc... This should enable the Handle() event for each loaded module. If modules is null, all
-        /// imported modules should be loaded.
+        /// Initializes and loads the specified modules (or all auto-load modules when <paramref name="modules"/> is <see langword="null"/>),
+        /// invoking <see cref="IModule.OnLoading"/>, <see cref="IModule.OnLoaded"/>, and <see cref="IModule.OnAllModulesLoaded"/> in priority order.
         /// </summary>
-        /// <param name="modules"></param>
+        /// <param name="modules">An optional list of <see cref="ModuleName"/> values to load, or <see langword="null"/> to load all auto-loaded modules.</param>
         void LoadModules(IList<ModuleName> modules = null);
 
         /// <summary>
-        /// Unload a specific module by its ModuleName.
+        /// Unloads a specific module by its <see cref="ModuleName"/>.
         /// </summary>
-        /// <param name="module"></param>
+        /// <param name="module">The <see cref="ModuleName"/> of the module to unload.</param>
         void UnloadModule(ModuleName module);
 
         /// <summary>
-        /// If implemented, this method should disable/unload the loaded modules.
+        /// Unloads the specified modules (or all loaded modules when <paramref name="modules"/> is <see langword="null"/>),
+        /// invoking lifecycle unload callbacks and releasing collectible load contexts.
         /// </summary>
-        /// <param name="modules">A list of selected modules to unload. If null, all modules should be unloaded.</param>
+        /// <param name="modules">A list of selected modules to unload, or <see langword="null"/> to unload all modules.</param>
         void UnloadModules(IList<ModuleName> modules = null);
 
 
         /// <summary>
-        /// If implemented, this method should reload the loaded modules.
+        /// Unloads and reloads the specified modules (or all modules when <paramref name="modules"/> is <see langword="null"/>).
         /// </summary>
-        /// <param name="modules">A list of selected modules to reload. If null, all modules should be reloaded.</param>
+        /// <param name="modules">A list of selected modules to reload, or <see langword="null"/> to reload all modules.</param>
         void ReloadModules(IList<ModuleName> modules = null);
 
 
         /// <summary>
-        /// This should check to see if a module is available (imported) and can be used by modules to check for other module dependancy etc...
+        /// Checks whether a module with the specified <paramref name="name"/> (and optional version range) has been discovered.
         /// </summary>
         /// <param name="name">Name of the module to look for.</param>
-        /// <param name="min">(Optional) Specify a minimum module version.</param>
-        /// <param name="max">(Optional) Specify a maximum module version.</param>
+        /// <param name="min">Optional inclusive minimum module version.</param>
+        /// <param name="max">Optional inclusive maximum module version.</param>
+        /// <returns><see langword="true"/> if a matching module is available; otherwise, <see langword="false"/>.</returns>
         bool HasModule(ModuleName name, Version min = null, Version max = null);
 
 
         /// <summary>
-        /// This should return a list of modules that implement a specific <see cref="IModule"/> type.
+        /// Returns all initialized modules assignable to <typeparamref name="T"/>.
         /// </summary>
+        /// <typeparam name="T">The module type or interface to filter by.</typeparam>
+        /// <returns>A list of matching <see cref="IModule"/> instances.</returns>
         IList<IModule> GetModulesByType<T>() where T : IModule;
 
 
         /// <summary>
-        /// Returns a list of instances that are registered as <see cref="IEventPreHandler"/> types for a specified <see cref="IEvent"/> type.
+        /// Returns all loaded modules registered as <see cref="IEventPreHandler"/> for the specified <see cref="IEvent"/>.
         /// </summary>
-        /// <param name="e">The <see cref="IEvent"/> type that each returned instance must be assigned to pre-handle.</param>
+        /// <param name="e">The <see cref="IEvent"/> being dispatched.</param>
+        /// <returns>A list of matching <see cref="IEventPreHandler"/> instances.</returns>
         IList<IEventPreHandler> GetPreHandlers(IEvent e);
 
 
         /// <summary>
-        /// Returns a list of instances that are registered as <see cref="IEventPostHandler"/> types for a specified <see cref="IEvent"/> type.
+        /// Returns all loaded modules registered as <see cref="IEventPostHandler"/> for the specified <see cref="IEvent"/>.
         /// </summary>
-        /// <param name="e">The <see cref="IEvent"/> type that each returned instance must be assigned to post-handle.</param>
+        /// <param name="e">The <see cref="IEvent"/> that was dispatched.</param>
+        /// <returns>A list of matching <see cref="IEventPostHandler"/> instances.</returns>
         IList<IEventPostHandler> GetPostHandlers(IEvent e);
     }
 }
