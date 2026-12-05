@@ -1,6 +1,6 @@
-<div align="center">
+![NetModules - Modular, Event-Driven Building Blocks for .NET](https://raw.githubusercontent.com/netmodules/NetModules/main/assets/banner.png)
 
-<img src="assets/netmodules-banner.png" alt="NetModules — Modular, Event-Driven Building Blocks for .NET" width="100%" />
+<div align="center">
 
 # NetModules
 
@@ -14,7 +14,7 @@
 **Build applications like Lego bricks.**  
 Snap independent **Modules** together around strongly typed **Events**, route requests through a central **ModuleHost**, and hot-unload or live-update plugins at runtime-without tight coupling or file locks.
 
-[Quick Start](#-quick-start) • [Architecture](#-how-netmodules-works) • [Live Unloading](#-hot-unloading--live-updates) • [Full Documentation](DOCUMENTATION.md) • [Examples](#-included-examples)
+[Quick Start](#-quick-start) • [Architecture](#-what-is-netmodules) • [Live Unloading](#-hot-unloading--live-updates) • [Full Documentation](https://github.com/netmodules/NetModules/blob/main/DOCUMENTATION.md) • [Examples](#-included-examples)
 
 </div>
 
@@ -212,7 +212,7 @@ ModuleHost.SetDependencyResolver((context, assemblyName) =>
 });
 ```
 
-See the [Full Documentation](DOCUMENTATION.md#7-collectible-assembly-unloading-live-updates--dependency-resolution) for complete details on GC collection, native DLL hooks, and live-updater best practices.
+See the [Full Documentation](https://github.com/netmodules/NetModules/blob/main/DOCUMENTATION.md#7-collectible-assembly-unloading-live-updates--dependency-resolution) for complete details on GC collection, native DLL hooks, and live-updater best practices.
 
 ---
 
@@ -222,18 +222,18 @@ This repository ships with runnable examples demonstrating core NetModules patte
 
 | Project | Description |
 | :--- | :--- |
-| **[NetModules](NetModules/)** | The core NetModules framework class library (`net6.0;net8.0;net10.0`). |
-| **[NetModules.ChatBot.Events](NetModules.ChatBot.Events/)** | Standalone Event contract library (`ChatModuleEvent`, `ChatModuleEventInput`, `ChatModuleEventOutput`). |
-| **[NetModules.ChatBot](NetModules.ChatBot/)** | Example chatbot Module demonstrating `[Module]`, `AutoLoad = false`, `LoadFirst`, and `IEventPreHandler`/`IEventPostHandler`. |
-| **[NetModules.BasicConsoleLogging](NetModules.BasicConsoleLogging/)** | Example Module handling the built-in broadcast `LoggingEvent` with color-coded console output. |
-| **[NetModules.TestApplication](NetModules.TestApplication/)** | Interactive console app hosting the chatbot & logger, with commands (`unload modules`, `load modules`, `gc.collect()`). |
-| **[NetModules.TestCancellableEvent](NetModules.TestCancellableEvent/)** | Demonstrates `CancellableEvent<I, O>`, `[EventHandler]` strict routing, `TryHandle<E>`, and `CancellationToken` handling. |
+| **[NetModules](https://github.com/netmodules/NetModules/tree/main/NetModules)** | The core NetModules framework class library (`net6.0;net8.0;net10.0`). |
+| **[NetModules.ChatBot.Events](https://github.com/netmodules/NetModules/tree/main/NetModules.ChatBot.Events)** | Standalone Event contract library (`ChatModuleEvent`, `ChatModuleEventInput`, `ChatModuleEventOutput`). |
+| **[NetModules.ChatBot](https://github.com/netmodules/NetModules/tree/main/NetModules.ChatBot)** | Example chatbot Module demonstrating `[Module]`, `AutoLoad = false`, `LoadFirst`, and `IEventPreHandler`/`IEventPostHandler`. |
+| **[NetModules.BasicConsoleLogging](https://github.com/netmodules/NetModules/tree/main/NetModules.BasicConsoleLogging)** | Example Module handling the built-in broadcast `LoggingEvent` with color-coded console output. |
+| **[NetModules.TestApplication](https://github.com/netmodules/NetModules/tree/main/NetModules.TestApplication)** | Interactive console app hosting the chatbot & logger, with commands (`unload modules`, `load modules`, `gc.collect()`). |
+| **[NetModules.TestCancellableEvent](https://github.com/netmodules/NetModules/tree/main/NetModules.TestCancellableEvent)** | Demonstrates `CancellableEvent<I, O>`, `[EventHandler]` strict routing, `TryHandle<E>`, and `CancellationToken` handling. |
 
 ---
 
 ## 📖 Documentation
 
-Read the complete developer guide and architecture reference in **[DOCUMENTATION.md](DOCUMENTATION.md)**, covering:
+Read the complete developer guide and architecture reference in **[DOCUMENTATION.md](https://github.com/netmodules/NetModules/blob/main/DOCUMENTATION.md)**, covering:
 
 - Architectural Principles & Nested `ModuleHost`s
 - Events (`Event<I, O>`, `CancellableEvent<I, O>`, `UnhandledEvent<I, O>`, `ISensitiveEvent`, Metadata)

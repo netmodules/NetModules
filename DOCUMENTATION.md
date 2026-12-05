@@ -1,8 +1,8 @@
-# NetModules — Complete Developer Documentation
+# NetModules - Complete Developer Documentation
 
 > **Version:** 1.4.x  
 > **Target Frameworks:** .NET 6.0, .NET 8.0, .NET 10.0  
-> **License:** MIT — Copyright © 2026 John Earnshaw, [NetModules Ltd](https://netmodules.net/)  
+> **License:** MIT - Copyright © 2026 John Earnshaw, [NetModules Ltd](https://netmodules.net/)  
 > **Repository:** [https://github.com/netmodules/NetModules](https://github.com/netmodules/NetModules)  
 > **NuGet Package:** [https://www.nuget.org/packages/NetModules](https://www.nuget.org/packages/NetModules)
 
@@ -29,9 +29,9 @@
 
 NetModules is designed around a simple idea: **software should snap together like Lego bricks**. Rather than building a monolith where services hold direct compile-time references to one another, a NetModules application consists of three clean layers:
 
-1. **Core Host (`ModuleHost`)** — Discovers, loads, unloads, and coordinates Modules and Events. It owns no domain logic of its own.
-2. **Event Libraries (`*.Events.dll`)** — Lightweight contract assemblies defining strongly typed `Event<I, O>` classes, `IEventInput` inputs, and `IEventOutput` outputs. Event libraries contain **no implementation logic** and **no dependency on any Module**.
-3. **Module Libraries (`*.Module.dll`)** — Self-contained plugin assemblies implementing `Module`. Each Module declares which Events it can handle, processes them, and raises other Events through `this.Host` whenever it needs external data or services.
+1. **Core Host (`ModuleHost`)** - Discovers, loads, unloads, and coordinates Modules and Events. It owns no domain logic of its own.
+2. **Event Libraries (`*.Events.dll`)** - Lightweight contract assemblies defining strongly typed `Event<I, O>` classes, `IEventInput` inputs, and `IEventOutput` outputs. Event libraries contain **no implementation logic** and **no dependency on any Module**.
+3. **Module Libraries (`*.Module.dll`)** - Self-contained plugin assemblies implementing `Module`. Each Module declares which Events it can handle, processes them, and raises other Events through `this.Host` whenever it needs external data or services.
 
 ```mermaid
 flowchart TB
@@ -70,7 +70,7 @@ When Module A requires data (e.g., a database record, a configuration setting, o
 
 Module A simply creates an Event with its `Input` payload and sends it to `Host.Handle(e)` (or `Host.TryHandle(e, out _)` / `Host.HandleAsync(e, ct)`). A separate responsible Module handles it, populates `Output`, and sets `e.Handled = true`.
 
-Swapping a local JSON store for PostgreSQL, or swapping console logging for cloud telemetry, requires **replacing only the responsible Module assembly**—zero changes to the rest of your codebase.
+Swapping a local JSON store for PostgreSQL, or swapping console logging for cloud telemetry, requires **replacing only the responsible Module assembly**-zero changes to the rest of your codebase.
 
 ---
 
@@ -201,8 +201,8 @@ e.RemoveMeta("retryCount");
 ```
 
 `ModuleHost` and `ModuleCollection` automatically populate two **protected** metadata keys that cannot be overwritten via `SetMeta`:
-- `"id"` — Unique event tracking ID (`Guid.NewGuid().ToString("N")`) used while the event is listed in `Host.EventsInProgress`.
-- `"handlers"` — A `Dictionary<string, string>` mapping each handling `ModuleName` to its execution `TimeSpan` string.
+- `"id"` - Unique event tracking ID (`Guid.NewGuid().ToString("N")`) used while the event is listed in `Host.EventsInProgress`.
+- `"handlers"` - A `Dictionary<string, string>` mapping each handling `ModuleName` to its execution `TimeSpan` string.
 
 ### Dynamic Event Instantiation (`Host.Events`)
 
@@ -281,11 +281,11 @@ stateDiagram-v2
     Deinitialized --> Initialized: LoadModules() (Fresh ALC from disk)
 ```
 
-1. **`OnLoading()`** — Initialize internal state, open connections, or call dependencies that were loaded with `LoadFirst = true` or a lower `LoadPriority`. Do **not** raise events from the Module's constructor (`Host` is not yet assigned during construction).
-2. **`OnLoaded()`** — Invoked immediately after `Loaded = true`.
-3. **`OnAllModulesLoaded()`** — Invoked on every loaded Module once all targeted Modules in the batch have completed `OnLoading()` and `OnLoaded()`. Safe for cross-module startup coordination.
-4. **`OnUnloading()`** — Stop background threads/timers, flush buffers, and release unmanaged resources before the Module is deactivated.
-5. **`OnUnloaded()`** — Final cleanup after `Loaded = false`. Avoid invoking other Modules here.
+1. **`OnLoading()`** - Initialize internal state, open connections, or call dependencies that were loaded with `LoadFirst = true` or a lower `LoadPriority`. Do **not** raise events from the Module's constructor (`Host` is not yet assigned during construction).
+2. **`OnLoaded()`** - Invoked immediately after `Loaded = true`.
+3. **`OnAllModulesLoaded()`** - Invoked on every loaded Module once all targeted Modules in the batch have completed `OnLoading()` and `OnLoaded()`. Safe for cross-module startup coordination.
+4. **`OnUnloading()`** - Stop background threads/timers, flush buffers, and release unmanaged resources before the Module is deactivated.
+5. **`OnUnloaded()`** - Final cleanup after `Loaded = false`. Avoid invoking other Modules here.
 
 ### Event Pre-Handlers and Post-Handlers
 
@@ -322,7 +322,7 @@ public class AuditModule : Module, IEventPreHandler<IEvent>, IEventPostHandler<I
 | `CanHandle` | `bool CanHandle(IEvent e)` | Returns `true` if any loaded Module can handle `e`. |
 | `CanHandleAsync` | `Task<bool> CanHandleAsync(IEvent e)` | Asynchronous wrapper around `CanHandle`. |
 | `Handle` | `void Handle(IEvent e)` | Full pipeline: trace logs, tracks in `EventsInProgress`, runs pre-handlers, priority-ordered handlers until `e.Handled == true`, records `"handlers"` timing metadata, runs post-handlers, logs uncaught exceptions. |
-| `TryHandle` | `bool TryHandle<E>(E inEvent, out E outEvent)` | Calls `Handle(inEvent)`, assigns `outEvent`, and returns `inEvent.Handled`—convenient inside `if (...)` blocks. |
+| `TryHandle` | `bool TryHandle<E>(E inEvent, out E outEvent)` | Calls `Handle(inEvent)`, assigns `outEvent`, and returns `inEvent.Handled`-convenient inside `if (...)` blocks. |
 | `HandleAsync` | `Task<IEvent> HandleAsync(IEvent e, CancellationToken ct)` | Runs `Handle(e)` asynchronously and wires `ct` into `ICancellable` events. |
 
 ### Monitoring In-Flight Events & Avoiding Ghost Events
@@ -363,14 +363,14 @@ In .NET, calling `AssemblyLoadContext.LoadFromAssemblyPath(path)` locks the `.dl
 
 NetModules solves both problems with `CollectibleAssemblyLoadContext` and `AssemblyLoader`:
 
-1. **Zero-Lock Shadow Loading (`LoadFromAssemblyPathWithoutLock` & `LoadUnmanagedDllFromPathWithoutLock`)** — External managed Module/Event assemblies (and optional `.pdb` symbols) are read from `FileStream`s into `MemoryStream`s and loaded via `LoadFromStream`, closing all `FileStream` handles immediately. Unmanaged/native DLLs are streamed into isolated per-context shadow copy files and freed on unload. Original file paths are retained so **DLLs on disk are never locked on Windows** and can be overwritten live.
-2. **Automatic `ModuleHost` Resolver Wiring (`ConfigureDependencyResolvers`)** — During construction, `ModuleHost` automatically applies its default shadow-loading `ResolveDependency` and `ResolveUnmanagedDependency` callbacks via `SetDependencyResolver` and `SetUnmanagedDependencyResolver`, and attaches `AssemblyLoader.AttachDefaultResolvingHandler()`. Derived `ModuleHost` classes can override `ConfigureDependencyResolvers()`, `ResolveDependency(...)`, or `ResolveUnmanagedDependency(...)`.
-3. **Tracked Original Paths** — Because `LoadFromStream` assemblies report an empty `Assembly.Location`, `CollectibleAssemblyLoadContext` tracks each managed assembly's and unmanaged library's original file path internally so `Module.WorkingDirectory`, `IModuleContainer.Path`, and `IEventCollection.GetEventAssemblyLocations()` continue to work transparently.
+1. **Zero-Lock Shadow Loading (`LoadFromAssemblyPathWithoutLock` & `LoadUnmanagedDllFromPathWithoutLock`)** - External managed Module/Event assemblies (and optional `.pdb` symbols) are read from `FileStream`s into `MemoryStream`s and loaded via `LoadFromStream`, closing all `FileStream` handles immediately. Unmanaged/native DLLs are streamed into isolated per-context shadow copy files and freed on unload. Original file paths are retained so **DLLs on disk are never locked on Windows** and can be overwritten live.
+2. **Automatic `ModuleHost` Resolver Wiring (`ConfigureDependencyResolvers`)** - During construction, `ModuleHost` automatically applies its default shadow-loading `ResolveDependency` and `ResolveUnmanagedDependency` callbacks via `SetDependencyResolver` and `SetUnmanagedDependencyResolver`, and attaches `AssemblyLoader.AttachDefaultResolvingHandler()`. Derived `ModuleHost` classes can override `ConfigureDependencyResolvers()`, `ResolveDependency(...)`, or `ResolveUnmanagedDependency(...)`.
+3. **Tracked Original Paths** - Because `LoadFromStream` assemblies report an empty `Assembly.Location`, `CollectibleAssemblyLoadContext` tracks each managed assembly's and unmanaged library's original file path internally so `Module.WorkingDirectory`, `IModuleContainer.Path`, and `IEventCollection.GetEventAssemblyLocations()` continue to work transparently.
 4. **Collectible Isolation vs. Shared Contracts**:
    - **Host-shared assemblies** (the `NetModules` core assembly, BCL/runtime assemblies, and any assemblies statically referenced by your host executable's `GetReferencedAssemblies()` or already in `AssemblyLoadContext.Default`) always resolve to `AssemblyLoadContext.Default` so CLR type identity (`is`, `typeof()`, `IsAssignableFrom`) matches everywhere.
    - **Dynamically discovered Event assemblies** (not statically referenced by the host) are loaded into collectible `AssemblyLoader`s owned by `EventCollection` and registered as shared collectible loaders. All Modules resolve references to those Event assemblies to the **exact same `Assembly` instance**, so cross-module Event matching (`e is MyCustomEvent`) works seamlessly while remaining 100% unloadable.
    - **Dynamically discovered Module assemblies** are each loaded into their own collectible `AssemblyLoader` owned by `ModuleContainer`. During discovery, `ModuleContainer` stores only the module's full type name (`string`) rather than pinning a `System.Type` reference, and clears `Module`, `ModuleType`, and `LoadContext` on `DeinitializeModule()`.
-5. **Safe Unloading** — `AssemblyLoader.Unload()` uses atomic guards (`Interlocked.Exchange`), unsubscribes events, unregisters from the active and shared loader registries, frees shadow-copied native handles, clears internal assembly caches, and calls `base.Unload()` once—avoiding re-entrant unloads or finalizer corruption (`PrepareForAssemblyLoadContextRelease`).
+5. **Safe Unloading** - `AssemblyLoader.Unload()` uses atomic guards (`Interlocked.Exchange`), unsubscribes events, unregisters from the active and shared loader registries, frees shadow-copied native handles, clears internal assembly caches, and calls `base.Unload()` once-avoiding re-entrant unloads or finalizer corruption (`PrepareForAssemblyLoadContextRelease`).
 
 ### Live Updater Module Workflow
 
@@ -384,7 +384,7 @@ ModuleName target = "MyCompany.Plugins.PricingModule";
 // 1. Stop and unload the target module and its collectible AssemblyLoadContext
 Host.Modules.UnloadModule(target);
 
-// 2. Replace the DLL (and optional PDB) on disk — file is not locked!
+// 2. Replace the DLL (and optional PDB) on disk - file is not locked!
 File.Copy(stagedDllPath, existingDllPath, overwrite: true);
 
 // 3. Reload the module (creates a fresh collectible AssemblyLoader and refreshes ModuleAttributes/Version)
@@ -428,8 +428,8 @@ When a Module or Event assembly resolves a managed dependency, `AssemblyLoader.L
 3. **Already loaded in the same `AssemblyLoader`**
 4. **`AssemblyLoadContext.Default`** (already loaded assemblies & host-referenced assemblies)
 5. **Active shared collectible loaders** (dynamically loaded Event assemblies)
-6. **`AssemblyDependencyResolver`** (`.deps.json` alongside the assembly — loaded via `LoadFromAssemblyPathWithoutLock`)
-7. **Directory probing** (assembly's directory and parent directory for `.dll` / `.exe` — loaded via `LoadFromAssemblyPathWithoutLock`)
+6. **`AssemblyDependencyResolver`** (`.deps.json` alongside the assembly - loaded via `LoadFromAssemblyPathWithoutLock`)
+7. **Directory probing** (assembly's directory and parent directory for `.dll` / `.exe` - loaded via `LoadFromAssemblyPathWithoutLock`)
 8. **CLR default fallback** (for .NET BCL/runtime assemblies)
 
 Native/unmanaged DLLs follow an analogous pipeline with `loader.UnmanagedDependencyResolver` and `ModuleHost.SetUnmanagedDependencyResolver(...)`.
@@ -476,16 +476,16 @@ By default, `ModuleHost` scans `WorkingDirectory` and **1 subdirectory level dee
 MyApplication/
 ├── MyApplication.exe              # Host executable (references NetModules.dll only)
 ├── NetModules.dll
-├── Events/                        # Depth 1 — discovered by root ModuleHost
+├── Events/                        # Depth 1 - discovered by root ModuleHost
 │   ├── MyApp.Orders.Events.dll
 │   └── MyApp.Billing.Events.dll
-├── Logging/                       # Depth 1 — discovered by root ModuleHost
+├── Logging/                       # Depth 1 - discovered by root ModuleHost
 │   └── MyApp.ConsoleLogging.dll
-├── Orders/                        # Depth 1 — discovered by root ModuleHost
+├── Orders/                        # Depth 1 - discovered by root ModuleHost
 │   ├── MyApp.Orders.Module.dll    # (Can itself host a child ModuleHost!)
-│   └── SubModules/                # Depth 2 — hidden from root ModuleHost, discovered by Orders' child host!
+│   └── SubModules/                # Depth 2 - hidden from root ModuleHost, discovered by Orders' child host!
 │       └── MyApp.Orders.TaxPlugin.dll
-└── Updater/                       # Depth 1 — Live updater Module
+└── Updater/                       # Depth 1 - Live updater Module
     └── MyApp.LiveUpdater.dll
 ```
 
@@ -493,19 +493,19 @@ MyApplication/
 
 ## 9. Sample Projects Walkthrough
 
-- **`NetModules.ChatBot.Events`** — Demonstrates the recommended Event-only assembly pattern (`ChatModuleEvent`, `ChatModuleEventInput`, `ChatModuleEventOutput`).
-- **`NetModules.ChatBot`** — Implements `ChatModule` with `AutoLoad = false`, `LoadFirst = true`, self-dependency check, and `IEventPreHandler<ChatModuleEvent>` / `IEventPostHandler<ChatModuleEvent>`.
-- **`NetModules.BasicConsoleLogging`** — Demonstrates handling `LoggingEvent` (`LoadFirst = true`), color-coding by severity, and switching off `Trace` logs inside `OnAllModulesLoaded()`.
-- **`NetModules.TestApplication`** — Hosts `BasicModuleHost`, loads modules, demonstrates `GetSolidEventFromName`, `CanHandleAsync`, `HandleAsync`, and interactive runtime commands (`unload modules`, `load modules`, `gc.collect()`).
-- **`NetModules.TestCancellableEvent`** — Demonstrates `CancellableEvent<EmptyEventInput, EmptyEventOutput>`, `[EventHandler("NetModules.TestCancellableEvent.CancellableEventModule")]`, `CancellationTokenSource.CancelAfter(5000)`, and `host.TryHandle<CancellableEventModuleEvent>(...)`.
+- **[`NetModules.ChatBot.Events`](https://github.com/netmodules/NetModules/tree/main/NetModules.ChatBot.Events)** - Demonstrates the recommended Event-only assembly pattern (`ChatModuleEvent`, `ChatModuleEventInput`, `ChatModuleEventOutput`).
+- **[`NetModules.ChatBot`](https://github.com/netmodules/NetModules/tree/main/NetModules.ChatBot)** - Implements `ChatModule` with `AutoLoad = false`, `LoadFirst = true`, self-dependency check, and `IEventPreHandler<ChatModuleEvent>` / `IEventPostHandler<ChatModuleEvent>`.
+- **[`NetModules.BasicConsoleLogging`](https://github.com/netmodules/NetModules/tree/main/NetModules.BasicConsoleLogging)** - Demonstrates handling `LoggingEvent` (`LoadFirst = true`), color-coding by severity, and switching off `Trace` logs inside `OnAllModulesLoaded()`.
+- **[`NetModules.TestApplication`](https://github.com/netmodules/NetModules/tree/main/NetModules.TestApplication)** - Hosts `BasicModuleHost`, loads modules, demonstrates `GetSolidEventFromName`, `CanHandleAsync`, `HandleAsync`, and interactive runtime commands (`unload modules`, `load modules`, `gc.collect()`).
+- **[`NetModules.TestCancellableEvent`](https://github.com/netmodules/NetModules/tree/main/NetModules.TestCancellableEvent)** - Demonstrates `CancellableEvent<EmptyEventInput, EmptyEventOutput>`, `[EventHandler("NetModules.TestCancellableEvent.CancellableEventModule")]`, `CancellationTokenSource.CancelAfter(5000)`, and `host.TryHandle<CancellableEventModuleEvent>(...)`.
 
 ---
 
 ## 10. Best Practices & Troubleshooting
 
-1. **Separate Events from Modules** — Keep `IEvent` classes in dedicated `*.Events` assemblies. When a debugger is attached, `ModuleCollection` logs a helpful warning if a Module assembly also exports concrete Events.
-2. **Avoid Compile-Time References to Dynamic Plugins** — If you want a Module or Event assembly to be collectible and live-updatable, do **not** reference its types directly in your host executable's C# code (otherwise the CLR loads it into `AssemblyLoadContext.Default`). Communicate through `IEvent` / `Host.Events.GetSolidEventFromName(...)` or keep the shared Event contracts in a separate dynamically loaded Event assembly.
-3. **Never Bypass `ModuleHost.Handle`** — Always dispatch via `Host.Handle`, `Host.TryHandle`, or `Host.HandleAsync` to avoid ghost events.
-4. **Dispose `ModuleHost` on Shutdown** — Use `using var host = new MyModuleHost();` or call `host.Dispose()` so all Modules receive `OnUnloading()` / `OnUnloaded()` deterministically before process exit.
-5. **Clean Up Background Resources in `OnUnloading()`** — Cancel tokens, stop timers, dispose streams, and unregister external event handlers inside `OnUnloading()` so collectible `AssemblyLoadContext`s have zero remaining roots and can be collected cleanly by GC.
-6. **Check `CopyLocalLockFileAssemblies`** — When testing plugin discovery from NuGet packages in a host project, set `<CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>` if you want referenced package DLLs copied to the output directory for discovery.
+1. **Separate Events from Modules** - Keep `IEvent` classes in dedicated `*.Events` assemblies. When a debugger is attached, `ModuleCollection` logs a helpful warning if a Module assembly also exports concrete Events.
+2. **Avoid Compile-Time References to Dynamic Plugins** - If you want a Module or Event assembly to be collectible and live-updatable, do **not** reference its types directly in your host executable's C# code (otherwise the CLR loads it into `AssemblyLoadContext.Default`). Communicate through `IEvent` / `Host.Events.GetSolidEventFromName(...)` or keep the shared Event contracts in a separate dynamically loaded Event assembly.
+3. **Never Bypass `ModuleHost.Handle`** - Always dispatch via `Host.Handle`, `Host.TryHandle`, or `Host.HandleAsync` to avoid ghost events.
+4. **Dispose `ModuleHost` on Shutdown** - Use `using var host = new MyModuleHost();` or call `host.Dispose()` so all Modules receive `OnUnloading()` / `OnUnloaded()` deterministically before process exit.
+5. **Clean Up Background Resources in `OnUnloading()`** - Cancel tokens, stop timers, dispose streams, and unregister external event handlers inside `OnUnloading()` so collectible `AssemblyLoadContext`s have zero remaining roots and can be collected cleanly by GC.
+6. **Check `CopyLocalLockFileAssemblies`** - When testing plugin discovery from NuGet packages in a host project, set `<CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>` if you want referenced package DLLs copied to the output directory for discovery.

@@ -4,7 +4,7 @@
     <TargetFrameworks>net6.0;net8.0;net10.0</TargetFrameworks>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <GeneratePackageOnBuild>true</GeneratePackageOnBuild>
-    <Authors>John Earnshaw</Authors>
+    <Authors>John Earnshaw. NetModules LTD</Authors>
 	<Company>NetModules Ltd</Company>
     <Copyright>John Earnshaw</Copyright>
 	<PackageReadmeFile>README.md</PackageReadmeFile>
@@ -16,7 +16,7 @@
 	<PackageProjectUrl>https://netmodules.net/</PackageProjectUrl>
 	<PackageTags>modular;modules;plugin;plugins;plugin-framework;plugin-architecture;event-driven;events;event-bus;mediator;mef;extensibility;hot-reload;assemblyloadcontext;collectible;shadow-copy;dotnet;csharp;cross-platform;decoupled;scalable;architecture;netmodules</PackageTags>
 	<Description>NetModules is a lightweight, open-source, event-driven modular plugin framework for .NET 6, 8, and 10. Build decoupled, scalable applications like Lego building blocks by snapping independent Modules together around strongly typed Event contracts routed through a central ModuleHost. Includes deferred-responsibility event dispatch, pre/post-handlers, priority ordering, cancellable and broadcast events, zero-lock shadow-loading via CollectibleAssemblyLoadContext, runtime module/event unloading for live updates, and customizable managed/native dependency resolution.</Description>
-    <Version>1.4.4</Version>
+    <Version>1.4.6</Version>
   
 </PropertyGroup>
 
@@ -30,7 +30,9 @@
 
   <ItemGroup>
 	<None Include="..\README.md" Pack="true" PackagePath="\" />
+	<None Include="..\DOCUMENTATION.md" PackagePath="\" />
 	<None Include="..\assets\icon.png" Pack="true" PackagePath="\" />
+	<None Include="..\assets\banner.png" PackagePath="\" />
   </ItemGroup>
 	
 </Project>
