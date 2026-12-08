@@ -1,7 +1,5 @@
 ![NetModules - Modular, Event-Driven Building Blocks for .NET](https://raw.githubusercontent.com/netmodules/NetModules/main/assets/banner.png)
 
-<div align="center">
-
 # NetModules
 
 ### Snap-Together, Event-Driven Building Blocks for Modular .NET Applications
@@ -15,8 +13,6 @@
 Snap independent **Modules** together around strongly typed **Events**, route requests through a central **ModuleHost**, and hot-unload or live-update plugins at runtime-without tight coupling or file locks.
 
 [Quick Start](#-quick-start) • [Architecture](#-what-is-netmodules) • [Live Unloading](#-hot-unloading--live-updates) • [Full Documentation](https://github.com/netmodules/NetModules/blob/main/DOCUMENTATION.md) • [Examples](#-included-examples)
-
-</div>
 
 ---
 
