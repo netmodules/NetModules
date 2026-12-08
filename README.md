@@ -1,13 +1,14 @@
 ![NetModules - Modular, Event-Driven Building Blocks for .NET](https://raw.githubusercontent.com/netmodules/NetModules/main/assets/banner.png)
+[![NuGet](https://img.shields.io/nuget/v/NetModules.svg?style=flat-square&logo=nuget&color=004880)](https://www.nuget.org/packages/NetModules/)
+[![Downloads](https://img.shields.io/nuget/dt/NetModules.svg?style=flat-square&logo=nuget&color=0078D4)](https://www.nuget.org/packages/NetModules)
+[![Stars](https://img.shields.io/github/stars/netmodules/NetModules?style=flat-square&logo=github)](https://github.com/netmodules/NetModules)
+[![License](https://img.shields.io/badge/License-MIT-green?style=flat-square)](https://tldrlegal.com/license/mit-license)
+[![Frameworks](https://img.shields.io/badge/.NET-6.0%20%7C%208.0%20%7C%2010.0-512BD4?style=flat-square&logo=dotnet)](https://dotnet.microsoft.com/)
+[![NetModules](https://img.shields.io/badge/Organization-NetModules%20Ltd-0EA5E9.svg)](https://github.com/netmodules)
 
 # NetModules
 
 ### Snap-Together, Event-Driven Building Blocks for Modular .NET Applications
-
-[![NuGet Version](https://img.shields.io/nuget/v/NetModules.svg?style=flat-square&logo=nuget&color=004880)](https://www.nuget.org/packages/NetModules)
-[![NuGet Downloads](https://img.shields.io/nuget/dt/NetModules.svg?style=flat-square&logo=nuget&color=0078D4)](https://www.nuget.org/packages/NetModules)
-[![Target Frameworks](https://img.shields.io/badge/.NET-6.0%20%7C%208.0%20%7C%2010.0-512BD4?style=flat-square&logo=dotnet)](https://dotnet.microsoft.com/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg?style=flat-square)](https://github.com/netmodules/NetModules)
 
 **Build applications like Lego bricks.**  
 Snap independent **Modules** together around strongly typed **Events**, route requests through a central **ModuleHost**, and hot-unload or live-update plugins at runtime-without tight coupling or file locks.
