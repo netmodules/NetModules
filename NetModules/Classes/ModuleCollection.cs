@@ -325,7 +325,7 @@ namespace NetModules.Classes
                 // its dependencies while loading.
                 if (!c.Module.Loaded)
                 {
-                    if (System.Diagnostics.Debugger.IsAttached)
+                    if (System.Diagnostics.Debugger.IsAttached && !AssemblyTools.IsSingleFileDeployment())
                     {
                         // Check if the module assembly contains any events. If it does, we log a warning.
                         // While this is not an absolute requirement of NetModules architecture, we do this here

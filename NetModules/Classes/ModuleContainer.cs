@@ -75,10 +75,22 @@ namespace NetModules.Classes
 
                 if (Path != null && Path.IsFile)
                 {
-                    return new Uri(System.IO.Path.GetDirectoryName(Path.LocalPath));
+                    string localPath = Path.LocalPath;
+                    if (Directory.Exists(localPath))
+                    {
+                        return Path;
+                    }
+
+                    string dir = System.IO.Path.GetDirectoryName(localPath);
+                    if (!string.IsNullOrEmpty(dir))
+                    {
+                        return new Uri(dir.EndsWith(System.IO.Path.DirectorySeparatorChar.ToString())
+                            ? dir
+                            : dir + System.IO.Path.DirectorySeparatorChar);
+                    }
                 }
 
-                return null;
+                return new Uri(AssemblyTools.GetSingleFileWorkingDirectory());
             }
         }
 
@@ -88,7 +100,7 @@ namespace NetModules.Classes
         /// <summary>
         /// Initializes a new instance of the <see cref="ModuleContainer"/> class from a discovered <see cref="Type"/>.
         /// </summary>
-        /// <param name="path">The file <see cref="Uri"/> pointing to the assembly containing the module.</param>
+        /// <param name="path">The file <see cref="Uri"/> pointing to the assembly (or single-file executable) containing the module.</param>
         /// <param name="type">The concrete module <see cref="Type"/>.</param>
         /// <param name="attribute">The module's metadata attributes.</param>
         /// <param name="host">The parent <see cref="IModuleHost"/>.</param>
@@ -99,7 +111,9 @@ namespace NetModules.Classes
             ModuleType = type;
             _moduleTypeFullName = type?.FullName;
             ModuleAttributes = attribute;
-            _isHostShared = type != null && AssemblyLoader.IsHostSharedAssembly(type.Assembly.GetName().Name);
+            _isHostShared = type != null
+                && (string.IsNullOrEmpty(type.Assembly.Location)
+                    || AssemblyLoader.IsHostSharedAssembly(type.Assembly.GetName().Name));
         }
 
         /// <summary>
@@ -127,19 +141,39 @@ namespace NetModules.Classes
             {
                 _initializingException = null;
 
-                if (LoadContext == null || LoadContext.IsUnloaded)
+                Module module;
+                Type resolvedType;
+
+                // When the module assembly is bundled inside a single-file executable (Assembly.Location is empty)
+                // or already shared in AssemblyLoadContext.Default, instantiate directly via its loaded AssemblyName
+                // rather than attempting to open a single-file native apphost .exe with AssemblyName.GetAssemblyName.
+                if (_isHostShared && ModuleType != null)
                 {
-                    LoadContext = new AssemblyLoader(Path, keepAlive: _isHostShared);
+                    if (LoadContext == null || LoadContext.IsUnloaded)
+                    {
+                        LoadContext = new AssemblyLoader(ModuleType.Assembly.GetName(), keepAlive: true);
+                        LoadContext.Load();
+                    }
+
+                    resolvedType = ModuleType;
+                    module = Activator.CreateInstance(resolvedType) as Module;
                 }
+                else
+                {
+                    if (LoadContext == null || LoadContext.IsUnloaded)
+                    {
+                        LoadContext = new AssemblyLoader(Path, keepAlive: _isHostShared);
+                    }
 
-                LoadContext.Load();
+                    LoadContext.Load();
 
-                string typeName = _moduleTypeFullName ?? ModuleType?.FullName;
-                var module = TypeManager.InstantiateModule(typeName, LoadContext, out Type resolvedType);
+                    string typeName = _moduleTypeFullName ?? ModuleType?.FullName;
+                    module = TypeManager.InstantiateModule(typeName, LoadContext, out resolvedType);
+                }
 
                 if (module == null || resolvedType == null)
                 {
-                    throw new TypeLoadException($"Unable to locate or instantiate module type '{typeName}' from '{Path}'.");
+                    throw new TypeLoadException($"Unable to locate or instantiate module type '{_moduleTypeFullName ?? ModuleType?.FullName}' from '{Path}'.");
                 }
 
                 ModuleType = resolvedType;

@@ -468,7 +468,17 @@ ModuleHost.SetUnmanagedDependencyResolver((loadContext, libraryName) =>
 
 ---
 
-## 8. Nested ModuleHosts & Directory Layout
+## 8. Single-File Publishing (`<PublishSingleFile>true</PublishSingleFile>`) & Nested ModuleHosts
+
+### Single-File Deployment Support
+
+NetModules natively supports .NET single-file publishing (`<PublishSingleFile>true</PublishSingleFile>`), where `Assembly.Location` returns an empty string for bundled assemblies:
+
+- **Automatic Executable-Location Working Directory**: When running from a single-file bundle, `ModuleHost.WorkingDirectory` and `Module.WorkingDirectory` (for bundled modules) automatically resolve from the launched single-file executable's directory on disk (`Environment.ProcessPath`, falling back to `AppContext.BaseDirectory`)—even if the process is launched from a different current working directory or uses self-extraction (`IncludeAllContentForSelfExtract`).
+- **Explicit Override**: You can also supply a custom working directory explicitly via the `ModuleHost(Uri workingDirectory, string[] args = null)` constructor or by overriding `WorkingDirectory`.
+- **Bundled + External Plugin Discovery**: `TypeManager` discovers both **bundled** Modules/Events packed inside the single-file `.exe` (via `AssemblyLoadContext.Default` and `TRUSTED_PLATFORM_ASSEMBLIES`) **and** **external** loose Module/Event `.dll` files placed alongside the `.exe` (or in depth-1 subdirectories), which continue to shadow-load into collectible `AssemblyLoader`s with zero file locks.
+
+### Nested ModuleHosts & Directory Layout
 
 By default, `ModuleHost` scans `WorkingDirectory` and **1 subdirectory level deep** (`directoryDepth: 1`). This supports clean folder isolation and even **Modules that are themselves `ModuleHost`s** with their own private child Modules:
 

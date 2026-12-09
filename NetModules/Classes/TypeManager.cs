@@ -57,15 +57,67 @@ namespace NetModules.Classes
         public static IList<IModuleContainer> FindModules<T>(IModuleHost host, Uri path, int directoryDepth = int.MaxValue) where T : Module
         {
             var containers = new List<IModuleContainer>();
-            var candidateFiles = GetCandidateAssemblyFiles(path, directoryDepth);
+            var discoveredNames = new HashSet<string>(StringComparer.Ordinal);
             var targetType = typeof(T);
+
+            // 1. In single-file published apps (PublishSingleFile=true), bundled module assemblies live inside
+            //    the launched .exe rather than as loose .dll files on disk. Discover them from the bundle first,
+            //    using the launched single-file executable path so WorkingDirectory resolves cleanly.
+            if (AssemblyTools.IsSingleFileDeployment())
+            {
+                string exePath = AssemblyTools.GetSingleFileExecutablePath();
+                Uri bundledPathUri = !string.IsNullOrEmpty(exePath) ? new Uri(exePath) : path;
+
+                foreach (var assembly in AssemblyTools.GetSingleFileBundledAssemblies())
+                {
+                    try
+                    {
+                        foreach (Type t in assembly.GetExportedTypes())
+                        {
+                            if ((targetType == t || targetType.IsAssignableFrom(t)) && !t.IsAbstract && !t.IsInterface)
+                            {
+                                var attribute = t.GetCustomAttribute<ModuleAttribute>();
+                                if (attribute == null)
+                                {
+                                    throw new NotImplementedException(string.Format(Constants._TypeManagerNoModuleDecoration, t.Name));
+                                }
+
+                                string moduleName = string.Format("{0}.{1}", t.Namespace, t.Name);
+                                if (!discoveredNames.Add(moduleName))
+                                {
+                                    continue;
+                                }
+
+                                attribute.Name = moduleName;
+                                attribute.Version = t.GetAssemblyInfo().Version;
+                                containers.Add(new ModuleContainer(bundledPathUri, t, attribute, host));
+                            }
+                        }
+                    }
+                    catch (NotImplementedException)
+                    {
+                        throw;
+                    }
+                    catch (Exception ex)
+                    {
+                        host?.Log(Events.LoggingEvent.Severity.Error
+                            , Constants._TypeManagerUnableToIterateAssembly
+                            , bundledPathUri
+                            , targetType.FullName
+                            , ex);
+                    }
+                }
+            }
+
+            // 2. Scan the working directory (and subdirectories up to directoryDepth) for loose plugin DLLs.
+            var candidateFiles = GetCandidateAssemblyFiles(path, directoryDepth);
 
             foreach (var filePath in candidateFiles)
             {
                 AssemblyName assemblyName;
                 try
                 {
-                    // Skip native DLLs and .NET native apphost .exe files without creating an AssemblyLoadContext.
+                    // Skip native DLLs and .NET native apphost / single-file .exe files without creating an AssemblyLoadContext.
                     assemblyName = AssemblyName.GetAssemblyName(filePath);
                 }
                 catch (BadImageFormatException)
@@ -119,7 +171,13 @@ namespace NetModules.Classes
                                 throw new NotImplementedException(string.Format(Constants._TypeManagerNoModuleDecoration, t.Name));
                             }
 
-                            attribute.Name = string.Format("{0}.{1}", t.Namespace, t.Name);
+                            string moduleName = string.Format("{0}.{1}", t.Namespace, t.Name);
+                            if (!discoveredNames.Add(moduleName))
+                            {
+                                continue;
+                            }
+
+                            attribute.Name = moduleName;
                             attribute.Version = t.GetAssemblyInfo().Version;
 
                             if (isHostShared)
@@ -194,9 +252,54 @@ namespace NetModules.Classes
             out List<AssemblyLoader> eventLoadContexts) where T : IEvent
         {
             var events = new List<Type>();
+            var discoveredEventNames = new HashSet<string>(StringComparer.Ordinal);
             eventLoadContexts = new List<AssemblyLoader>();
-            var candidateFiles = GetCandidateAssemblyFiles(path, directoryDepth);
             var targetType = typeof(T);
+
+            // 1. In single-file published apps (PublishSingleFile=true), bundled event assemblies (including
+            //    NetModules built-in events and any ProjectReferenced event libraries) live inside the single .exe.
+            if (AssemblyTools.IsSingleFileDeployment())
+            {
+                string exePath = AssemblyTools.GetSingleFileExecutablePath();
+                Uri bundledPathUri = !string.IsNullOrEmpty(exePath) ? new Uri(exePath) : path;
+
+                foreach (var assembly in AssemblyTools.GetSingleFileBundledAssemblies())
+                {
+                    try
+                    {
+                        foreach (Type t in assembly.GetExportedTypes())
+                        {
+                            if ((targetType == t || targetType.IsAssignableFrom(t)) && !t.IsAbstract && !t.IsInterface)
+                            {
+                                if (!t.GetInterfaces().Any(x => x.IsGenericType && x.GetGenericTypeDefinition() == typeof(IEvent<,>)))
+                                {
+                                    throw new NotImplementedException(string.Format(Constants._TypeManagerNoIEventImplementation, t.Name));
+                                }
+
+                                if (discoveredEventNames.Add(t.FullName))
+                                {
+                                    events.Add(t);
+                                }
+                            }
+                        }
+                    }
+                    catch (NotImplementedException)
+                    {
+                        throw;
+                    }
+                    catch (Exception ex)
+                    {
+                        host?.Log(Events.LoggingEvent.Severity.Error
+                            , Constants._TypeManagerUnableToIterateAssembly
+                            , bundledPathUri
+                            , targetType.FullName
+                            , ex);
+                    }
+                }
+            }
+
+            // 2. Scan the working directory (and subdirectories up to directoryDepth) for loose plugin event DLLs.
+            var candidateFiles = GetCandidateAssemblyFiles(path, directoryDepth);
 
             foreach (var filePath in candidateFiles)
             {
@@ -247,7 +350,10 @@ namespace NetModules.Classes
                                 throw new NotImplementedException(string.Format(Constants._TypeManagerNoIEventImplementation, t.Name));
                             }
 
-                            matchedTypes.Add(t);
+                            if (discoveredEventNames.Add(t.FullName))
+                            {
+                                matchedTypes.Add(t);
+                            }
                         }
                     }
 

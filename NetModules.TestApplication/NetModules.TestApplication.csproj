@@ -5,12 +5,15 @@
     <ApplicationIcon />
     <OutputType>Exe</OutputType>
     <StartupObject />
+    <PublishSingleFile>true</PublishSingleFile>
+    <!--<SelfContained>true</SelfContained>-->
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
     <!-- 
     The following node forces nuget packages to be copied to the build output directory.
     This is not really necessary in the main Modules framework TestApplication as we are loading only internally shared projects.
     This node is required to copy dll from nuget package to the build directory so that ModuleHost can load external modules via reflection.
     -->
-    <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
+    <!--<CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>-->
   </PropertyGroup>
 
   <ItemGroup>

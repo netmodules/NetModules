@@ -63,7 +63,27 @@ namespace NetModules
         /// </summary>
         /// <param name="args">Optional startup arguments to expose to hosted modules via <see cref="Arguments"/>.</param>
         public ModuleHost(string[] args = null)
+            : this(null, args)
         {
+        }
+
+        /// <summary>
+        /// Creates a new instance of <see cref="ModuleHost"/> with an explicit <paramref name="workingDirectory"/> override
+        /// (useful for custom plugin directories, sandboxing, or explicit single-file deployment overrides).
+        /// </summary>
+        /// <param name="workingDirectory">
+        /// Optional working directory <see cref="Uri"/> used to discover modules, events, and dependencies.
+        /// When <see langword="null"/>, automatically resolves from the host assembly's directory—or from the
+        /// launched executable's directory when running as a single-file published app (<c>PublishSingleFile=true</c>).
+        /// </param>
+        /// <param name="args">Optional startup arguments to expose to hosted modules via <see cref="Arguments"/>.</param>
+        public ModuleHost(Uri workingDirectory, string[] args = null)
+        {
+            if (workingDirectory != null)
+            {
+                _WorkingDirectory = workingDirectory;
+            }
+
             if (args != null)
             {
                 Arguments = args;
@@ -361,7 +381,7 @@ namespace NetModules
 
             if (string.IsNullOrEmpty(workingDir) || !Directory.Exists(workingDir))
             {
-                workingDir = AppContext.BaseDirectory;
+                workingDir = AssemblyTools.GetSingleFileWorkingDirectory();
             }
 
             var searchDirs = new List<string> { workingDir };
